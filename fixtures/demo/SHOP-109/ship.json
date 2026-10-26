@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "ship": "SHOP-109",
+  "title": "Old: footer links",
+  "task": null,
+  "fleet": "shop",
+  "created": "2026-09-28T09:00:00Z",
+  "session": null,
+  "mrs": [
+    {
+      "n": 1,
+      "repo": "/work/shop",
+      "remote": "gitlab.com/demo/shop",
+      "worktree": "/work/shop-SHOP-109",
+      "branch": "feat/SHOP-109",
+      "url": "https://gitlab.com/demo/shop/-/merge_requests/1091"
+    }
+  ]
+}
