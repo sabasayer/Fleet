@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { age, alerts, bar, inFocus, isStale, oldRuns, parseAgent, resolveRoot, sortChain } from './board.ts'
+import { age, alerts, bar, inFocus, isStale, isStatusFile, oldRuns, parseAgent, resolveRoot, sortChain } from './board.ts'
 
 const at = (role: string, extra = {}) =>
   parseAgent(`${role}.json`, JSON.stringify({ role, state: 'running', updated: '2026-10-16T14:00:00Z', ...extra }), 0)
@@ -64,4 +64,8 @@ test('a ticket name shows all its MR run folders', () => {
   expect(inFocus('eng-5105', 'eng-5105')).toBe(true)
   expect(inFocus('eng-9001-mr1', 'eng-5105')).toBe(false)
   expect(inFocus('eng-5105-mr1', 'eng-5105-mr2')).toBe(false)
+})
+
+test('ship.json is not a status file', () => {
+  expect(['ship.json', 'red.json', 'notes.txt'].filter(isStatusFile)).toEqual(['red.json'])
 })
