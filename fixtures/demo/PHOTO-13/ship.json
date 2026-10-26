@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "ship": "PHOTO-13",
+  "title": "Faster thumbnails",
+  "task": null,
+  "fleet": "gallery",
+  "created": "2026-10-15T10:00:00Z",
+  "session": null,
+  "mrs": [
+    {
+      "n": 1,
+      "repo": "/work/gallery",
+      "remote": "gitlab.com/demo/gallery",
+      "worktree": "/work/gallery-PHOTO-13",
+      "branch": "feat/PHOTO-13",
+      "url": "https://gitlab.com/demo/gallery/-/merge_requests/131"
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "ship": "PHOTO-9",
+  "title": "Album sync, two MRs",
+  "task": null,
+  "fleet": "gallery",
+  "created": "2026-10-21T11:00:00Z",
+  "session": null,
+  "mrs": [
+    {
+      "n": 1,
+      "repo": "/work/gallery",
+      "remote": "gitlab.com/demo/gallery",
+      "worktree": "/work/gallery-PHOTO-9",
+      "branch": "feat/PHOTO-9",
+      "url": "https://gitlab.com/demo/gallery/-/merge_requests/91"
+    },
+    {
+      "n": 2,
+      "repo": "/work/gallery",
+      "remote": "gitlab.com/demo/gallery",
+      "worktree": "/work/gallery-PHOTO-9",
+      "branch": "feat/PHOTO-9",
+      "url": "https://gitlab.com/demo/gallery/-/merge_requests/92"
+    }
+  ]
+}

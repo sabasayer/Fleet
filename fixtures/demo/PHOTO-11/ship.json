@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "ship": "PHOTO-11",
+  "title": "Failed: wrong approach",
+  "task": null,
+  "fleet": "gallery",
+  "created": "2026-10-22T10:00:00Z",
+  "session": null,
+  "mrs": [
+    {
+      "n": 1,
+      "repo": "/work/gallery",
+      "remote": "gitlab.com/demo/gallery",
+      "worktree": "/work/gallery-PHOTO-11",
+      "branch": "feat/PHOTO-11",
+      "url": "https://gitlab.com/demo/gallery/-/merge_requests/111"
+    }
+  ]
+}

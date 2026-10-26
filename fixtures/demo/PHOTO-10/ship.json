@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "ship": "PHOTO-10",
+  "title": "Crop tool",
+  "task": null,
+  "fleet": "gallery",
+  "created": "2026-10-21T12:00:00Z",
+  "session": null,
+  "mrs": [
+    {
+      "n": 1,
+      "repo": "/work/gallery",
+      "remote": "gitlab.com/demo/gallery",
+      "worktree": "/work/gallery-PHOTO-10",
+      "branch": "feat/PHOTO-10",
+      "url": "https://gitlab.com/demo/gallery/-/merge_requests/101"
+    }
+  ]
+}

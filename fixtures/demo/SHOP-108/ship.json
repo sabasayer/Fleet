@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "ship": "SHOP-108",
+  "title": "Fix date format",
+  "task": null,
+  "fleet": "shop",
+  "created": "2026-10-15T09:00:00Z",
+  "session": null,
+  "mrs": [
+    {
+      "n": 1,
+      "repo": "/work/shop",
+      "remote": "gitlab.com/demo/shop",
+      "worktree": "/work/shop-SHOP-108",
+      "branch": "feat/SHOP-108",
+      "url": "https://gitlab.com/demo/shop/-/merge_requests/1081"
+    }
+  ]
+}
