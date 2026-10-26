@@ -1,0 +1,10 @@
+{
+  "shop": {
+    "name": "Webshop",
+    "color": "#d96fa8"
+  },
+  "gallery": {
+    "name": "Photo gallery",
+    "color": "#3fb3a0"
+  }
+}
