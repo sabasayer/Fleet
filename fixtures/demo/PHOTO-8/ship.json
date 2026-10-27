@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "ship": "PHOTO-8",
+  "title": "Gallery pinch zoom",
+  "task": null,
+  "fleet": "gallery",
+  "created": "2026-10-21T10:00:00Z",
+  "session": {
+    "id": "00000000-0000-4000-8000-000000000008",
+    "updated": "2099-01-01T00:00:00Z"
+  },
+  "mrs": [
+    {
+      "n": 1,
+      "repo": "/work/gallery",
+      "remote": "gitlab.com/demo/gallery",
+      "worktree": "/work/gallery-PHOTO-8",
+      "branch": "feat/PHOTO-8",
+      "url": null
+    }
+  ]
+}

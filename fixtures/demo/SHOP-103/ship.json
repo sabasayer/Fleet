@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "ship": "SHOP-103",
+  "title": "Audit log export",
+  "task": null,
+  "fleet": "shop",
+  "created": "2026-10-20T11:00:00Z",
+  "session": {
+    "id": "00000000-0000-4000-8000-000000000010",
+    "updated": "2099-01-01T00:00:00Z"
+  },
+  "mrs": [
+    {
+      "n": 1,
+      "repo": "/work/shop",
+      "remote": "gitlab.com/demo/shop",
+      "worktree": "/work/shop-SHOP-103",
+      "branch": "feat/SHOP-103",
+      "url": null
+    }
+  ]
+}

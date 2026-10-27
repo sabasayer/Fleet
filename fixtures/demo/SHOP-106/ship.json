@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "ship": "SHOP-106",
+  "title": "Test the new consent screen",
+  "task": null,
+  "fleet": "shop",
+  "created": "2026-10-21T13:00:00Z",
+  "session": null,
+  "mrs": [
+    {
+      "n": 1,
+      "repo": "/work/shop",
+      "remote": "gitlab.com/demo/shop",
+      "worktree": "/work/shop-SHOP-106",
+      "branch": "feat/SHOP-106",
+      "url": "https://gitlab.com/demo/shop/-/merge_requests/1061"
+    }
+  ]
+}

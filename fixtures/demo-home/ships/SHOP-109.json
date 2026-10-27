@@ -1,0 +1,15 @@
+{
+  "ship": "SHOP-109",
+  "version": 1,
+  "mrs": {
+    "1": {
+      "state": "done",
+      "sha": null,
+      "changed": "2026-10-01T09:00:00Z"
+    }
+  },
+  "paused": false,
+  "failed": false,
+  "docked": "2026-10-01T09:00:00Z",
+  "backToSea": null
+}
