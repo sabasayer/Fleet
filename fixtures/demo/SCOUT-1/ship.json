@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "ship": "SCOUT-1",
+  "title": "Look into the slow customer search",
+  "task": "https://linear.app/demo/issue/SHOP-130",
+  "fleet": "shop",
+  "created": "2026-10-26T09:00:00Z",
+  "session": null,
+  "kind": "scout",
+  "outcome": null,
+  "mrs": []
+}
