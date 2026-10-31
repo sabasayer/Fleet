@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "ship": "SHOP-110",
+  "title": "Rework the long webshop onboarding flow so new users can finish every consent step",
+  "task": "https://linear.app/demo/issue/SHOP-110",
+  "fleet": "shop",
+  "created": "2026-10-20T09:00:00Z",
+  "session": {
+    "id": "00000000-0000-4000-8000-000000000110",
+    "updated": "2099-01-01T00:00:00Z"
+  },
+  "mrs": [
+    {
+      "n": 1,
+      "repo": "/work/shop",
+      "remote": "gitlab.com/demo/shop",
+      "worktree": "/work/shop-SHOP-110",
+      "branch": "feat/SHOP-110",
+      "url": null
+    }
+  ]
+}
