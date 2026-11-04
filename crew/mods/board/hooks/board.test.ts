@@ -59,11 +59,11 @@ test('alerts fire once when an agent becomes blocked, failed or stale', () => {
 })
 
 test('a ticket name shows all its MR run folders', () => {
-  expect(inFocus('ENG-5105-mr1', 'eng-5105')).toBe(true)
-  expect(inFocus('eng-5105-mr2', 'eng-5105')).toBe(true)
-  expect(inFocus('eng-5105', 'eng-5105')).toBe(true)
-  expect(inFocus('eng-9001-mr1', 'eng-5105')).toBe(false)
-  expect(inFocus('eng-5105-mr1', 'eng-5105-mr2')).toBe(false)
+  expect(inFocus('abc-5149-mr1', 'abc-5149')).toBe(true)
+  expect(inFocus('abc-5149-mr2', 'abc-5149')).toBe(true)
+  expect(inFocus('abc-5149', 'abc-5149')).toBe(true)
+  expect(inFocus('abc-51490-mr1', 'abc-5149')).toBe(false)
+  expect(inFocus('abc-5149-mr1', 'abc-5149-mr2')).toBe(false)
 })
 
 test('ship.json is not a status file', () => {
