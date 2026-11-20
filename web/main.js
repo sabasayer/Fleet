@@ -300,13 +300,14 @@ function renderModal() {
 }
 
 const SKIP_PERMISSIONS_KEY = 'fleet.newShip.skipPermissions'
+const RUN_IN_KEY = 'fleet.newShip.agent'
 
 function openNewShip() {
   const fleet = focusFleet(view, fleets)
   const fleetName = fleet?.name ?? ''
   const autoFolder = preselectedRepo(allFleets, fleetName)
   const skipPermissions = localStorage.getItem(SKIP_PERMISSIONS_KEY) === '1'
-  newShip = { autoFolder, form: { fleet: fleetName, folder: autoFolder, task: '', images: [], imageMessage: '', start: 'crew', skipPermissions, copied: false }, busy: false, result: null }
+  newShip = { autoFolder, form: { fleet: fleetName, folder: autoFolder, task: '', images: [], imageMessage: '', agent: localStorage.getItem(RUN_IN_KEY) ?? 'claude', start: 'crew', skipPermissions, copied: false }, busy: false, result: null }
   renderModal()
   modal.querySelector('input[name="fleet"]')?.focus()
 }
@@ -339,6 +340,7 @@ modal.addEventListener('input', event => {
   if (!newShip || !event.target.name) return
   newShip.form[event.target.name] = event.target.type === 'checkbox' ? event.target.checked : event.target.value
   if (event.target.name === 'skipPermissions') return void localStorage.setItem(SKIP_PERMISSIONS_KEY, event.target.checked ? '1' : '0')
+  if (event.target.name === 'agent') return void localStorage.setItem(RUN_IN_KEY, event.target.value)
   if (event.target.name === 'start') return void (modal.querySelector('#newship-hint').textContent = startHint(newShip.form.start))
   if (event.target.name !== 'fleet') return
   modal.querySelector('#newship-repos').innerHTML = optionsHtml(repoChoices(allFleets, newShip.form.fleet))

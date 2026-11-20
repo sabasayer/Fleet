@@ -9,6 +9,7 @@ import type { JumpDeps } from '../src/jump.ts'
 import { crewPrompt, realNewShipDeps, shipName, startArgv, startCommand, startNewShip, type NewShipDeps } from '../src/newship.ts'
 
 const UUID = 'abcd1234-2222-3333-4444-555555555555'
+const CHAT = 'c0ffee00-2222-3333-4444-555555555555'
 const goodSchema = {
   protocol: 16,
   schemas: {
@@ -46,7 +47,7 @@ function build(over: { schema?: () => Promise<unknown>; down?: boolean; workspac
     openGhostty: async () => void ghostty++,
     isDir: path => (over.dirs ?? ['/repo']).includes(path),
   }
-  const deps: NewShipDeps = { uuid: () => UUID, repoRoot: async path => path, holdsRepos: () => false }
+  const deps: NewShipDeps = { uuid: () => UUID, repoRoot: async path => path, holdsRepos: () => false, saveImage: () => '', createCursorChat: async () => CHAT }
 
   return { jumpDeps, deps, calls, ghostty: () => ghostty }
 }
@@ -381,4 +382,49 @@ test('no images leaves the prompt as it was', async () => {
   const t = withImages()
   await startNewShip(form({ images: [] }), fleets, t.jumpDeps, t.deps)
   assert.equal(only(t.calls, 'agent.start')[0].params.argv.at(-1), '/crew Fix the login bug fleet: shop')
+})
+
+test('a cursor ship starts cursor-agent on a new chat and keeps the chat ID', async () => {
+  const t = build({ workspaces: [{ label: 'Webshop', workspace_id: 'w1' }] })
+  const result = await startNewShip(form({ agent: 'cursor' }), fleets, t.jumpDeps, t.deps)
+  assert.equal(result.status, 'started')
+  assert.equal((result as any).sessionId, CHAT)
+  assert.deepEqual(only(t.calls, 'agent.start')[0].params.argv, ['cursor-agent', '--trust', '--resume', CHAT, '/crew Fix the login bug fleet: shop'])
+})
+
+test('skip permissions starts cursor-agent with --force', async () => {
+  const t = build({ workspaces: [{ label: 'Webshop', workspace_id: 'w1' }] })
+  await startNewShip(form({ agent: 'cursor', skipPermissions: true }), fleets, t.jumpDeps, t.deps)
+  assert.deepEqual(only(t.calls, 'agent.start')[0].params.argv.slice(0, 2), ['cursor-agent', '--force'])
+})
+
+test('the cursor fallback command runs cursor-agent', async () => {
+  const t = build({ down: true })
+  const result = await startNewShip(form({ agent: 'cursor' }), fleets, t.jumpDeps, t.deps)
+  assert.equal(result.status, 'fallback')
+  assert.equal((result as any).command, `cd '/repo' && cursor-agent '--trust' '--resume' '${CHAT}' '/crew Fix the login bug fleet: shop'`)
+})
+
+test('the admiral runs only in claude', async () => {
+  const t = build()
+  const result = await startNewShip(form({ agent: 'cursor', start: 'admiral' }), fleets, t.jumpDeps, t.deps)
+  assert.equal(result.status, 'error')
+  assert.match((result as any).message, /admiral runs only in Claude/)
+  assert.equal(only(t.calls, 'agent.start').length, 0)
+})
+
+test('no cursor chat means no start', async () => {
+  const t = build()
+  t.deps.createCursorChat = async () => null
+  const result = await startNewShip(form({ agent: 'cursor' }), fleets, t.jumpDeps, t.deps)
+  assert.equal(result.status, 'error')
+  assert.match((result as any).message, /cursor-agent/)
+  assert.equal(only(t.calls, 'agent.start').length, 0)
+})
+
+test('an unknown agent is an error, and no agent means claude', async () => {
+  const t = build({ workspaces: [{ label: 'Webshop', workspace_id: 'w1' }] })
+  assert.equal((await startNewShip(form({ agent: 'vim' }), fleets, t.jumpDeps, t.deps)).status, 'error')
+  await startNewShip(form(), fleets, t.jumpDeps, t.deps)
+  assert.equal(only(t.calls, 'agent.start')[0].params.argv[0], 'claude')
 })

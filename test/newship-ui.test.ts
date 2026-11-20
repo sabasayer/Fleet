@@ -92,7 +92,7 @@ test('the request sends the token and the form fields only', async () => {
   assert.equal(ok.status, 'started')
   assert.equal(seen[0], '/api/ships/new')
   assert.equal(seen[1].headers['x-fleet-token'], 'tok')
-  assert.deepEqual(JSON.parse(seen[1].body), { fleet: 'f', folder: '/r', task: 't', start: 'crew', skipPermissions: false, images: [] })
+  assert.deepEqual(JSON.parse(seen[1].body), { fleet: 'f', folder: '/r', task: 't', start: 'crew', skipPermissions: false, images: [], agent: 'claude' })
   assert.equal((await requestNewShip({}, 't', (async () => ({ status: 403 })) as any)).status, 'error')
   assert.equal((await requestNewShip({}, 't', (async () => { throw new Error('x') }) as any)).status, 'error')
 })
@@ -157,4 +157,15 @@ test('the new ship request sends the pasted images', async () => {
     return { status: 200, json: async () => ({ status: 'started' }) } as any
   })
   assert.deepEqual(sent.images, ['data:image/png;base64,AA'])
+})
+
+test('the form offers Claude and Cursor, and sends the choice', async () => {
+  const html = newShipFormHtml({ fleets: [], form: { fleet: '', folder: '', task: '', agent: 'cursor' }, busy: false, result: null })
+  assert.match(html, /<option value="cursor" selected>Cursor<\/option>/)
+  let sent: any
+  await requestNewShip({ fleet: 'f', folder: '/r', task: 't', agent: 'cursor' }, 'tok', async (_url: string, init: any) => {
+    sent = JSON.parse(init.body)
+    return { status: 200, json: async () => ({ status: 'started' }) } as any
+  })
+  assert.equal(sent.agent, 'cursor')
 })
