@@ -1,9 +1,9 @@
 # Crew: ships know their leg
 
 Repo: sabasayer/fleet (`crew/`)
-Status: open
+Status: done
 Blocked by: 01
-Assignee:
+Assignee: salih
 
 ## What
 
