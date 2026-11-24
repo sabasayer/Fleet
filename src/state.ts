@@ -2,6 +2,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 
+import { readBrief, type Brief } from './brief.ts'
 import { lifeOf, readStored, type Life } from './life.ts'
 import { isStatusFile, parseCrewMember, sortChain, type CrewMember } from './board.ts'
 
@@ -29,10 +30,13 @@ export type Ship = {
   kind: 'ship' | 'scout'
   outcome: string | null
   life: Life
+  leg: string | null
+  routed: boolean
 }
 export type FleetInfo = { name: string; color: string; release_check?: string; repos?: string[] }
+export type FleetConfig = Partial<FleetInfo> & { brief?: string }
 export type Admiral = { convoy: string; folder: string; created: string; session: { id: string; updated: string } | null }
-export type Fleet = FleetInfo & { id: string; ships: Ship[]; admirals: Admiral[] }
+export type Fleet = FleetInfo & { id: string; ships: Ship[]; admirals: Admiral[]; brief: Brief }
 export type State = { now: number; fleets: Fleet[] }
 
 export const turnedBackScout = (ship: Pick<Ship, 'kind' | 'mrs' | 'outcome'>) =>
@@ -90,10 +94,17 @@ export function colorFor(name: string) {
   return `hsl(${h} 55% 50%)`
 }
 
-function readFleets(home: string): Record<string, Partial<FleetInfo>> {
+function readFleets(home: string): Record<string, FleetConfig> {
   const j = readJson(join(home, 'fleets.json'))
 
   return j && typeof j === 'object' && !Array.isArray(j) ? j : {}
+}
+
+function briefPath(config: FleetConfig) {
+  if (typeof config.brief === 'string' && config.brief) return config.brief.replace(/^~(?=\/)/, homedir())
+  const repo = Array.isArray(config.repos) ? config.repos[0] : undefined
+
+  return typeof repo === 'string' && repo ? join(repo, 'FLEET.md') : undefined
 }
 
 export function readShip(root: string, home: string, folder: string, folders: string[], now: number): Ship | undefined {
@@ -135,6 +146,8 @@ export function readShip(root: string, home: string, folder: string, folders: st
     outcome,
     needsCaptain: sailing ? (waiting.find(w => w?.kind === 'blocked') ?? waiting.find(Boolean) ?? null) : null,
     life,
+    leg: typeof j.leg === 'string' && j.leg ? j.leg : null,
+    routed: false,
   }
 }
 
@@ -182,6 +195,8 @@ export function readState(env = process.env, now = Date.now()): State {
   for (const id of Object.keys(configs)) if (!byFleet.has(id)) byFleet.set(id, [])
   const fleets = [...byFleet].map(([id, ships]): Fleet => {
     const config = configs[id] ?? {}
+    const brief = readBrief(briefPath(config))
+    const legIds = new Set(brief.status === 'ok' ? brief.legs.map(l => l.id) : [])
 
     return {
       id,
@@ -189,8 +204,9 @@ export function readState(env = process.env, now = Date.now()): State {
       color: config.color || colorFor(id),
       ...(config.release_check ? { release_check: config.release_check } : {}),
       ...(Array.isArray(config.repos) ? { repos: config.repos.filter((r): r is string => typeof r === 'string' && r.startsWith('/')) } : {}),
-      ships: convoyOrder(ships),
+      ships: convoyOrder(ships).map(s => ({ ...s, routed: s.leg !== null && legIds.has(s.leg) })),
       admirals: (admirals.get(id) ?? []).sort((a, b) => a.convoy.localeCompare(b.convoy)),
+      brief,
     }
   })
 

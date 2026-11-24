@@ -81,3 +81,22 @@ _Avoid_: Archive, dock
 **Outcome**:
 The one line a scout leaves when it finds nothing to fix, such as "not a bug: config issue on acc".
 
+## Routes
+
+**Brief**:
+The one file, `FLEET.md`, where a project says what it is, where it is going and which legs its route has. Everything in it is optional. Fleet only reads its frontmatter and never writes it. `draft: true` means an agent wrote it and the captain has not checked it.
+
+**Route**:
+The ordered list of legs of one fleet. A fleet without a route works as before.
+
+**Leg**:
+One stage of a route, with a stable `id`, a `name`, a `state` (`done` or `open`), a `question` and an `exit`. A skipped leg is marked `done`.
+
+**Current leg**:
+The first open leg of a route. It is never stored.
+
+**Destination**:
+One line about where the project is going.
+
+**Unrouted**:
+A ship with no leg, or with a leg the route does not have.
