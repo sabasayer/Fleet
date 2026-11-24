@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "ship": "DOCS-1",
+  "title": "Fix broken links in the guide",
+  "task": null,
+  "fleet": "docs",
+  "created": "2026-10-20T10:00:00Z",
+  "session": {
+    "id": "00000000-0000-4000-8000-000000000030",
+    "updated": "2099-01-01T00:00:00Z"
+  },
+  "mrs": [
+    {
+      "n": 1,
+      "repo": "/work/docs",
+      "remote": "gitlab.com/demo/docs",
+      "worktree": "/work/docs-DOCS-1",
+      "branch": "feat/DOCS-1",
+      "url": null
+    }
+  ]
+}

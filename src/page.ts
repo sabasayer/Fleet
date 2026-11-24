@@ -90,6 +90,9 @@ body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.4 ui-mo
 .modal-box button { font: inherit; font-size: 12px; background: var(--active); color: var(--ink); border: 2px solid var(--line); padding: 3px 10px; cursor: pointer; }
 .modal-box button:disabled { opacity: 0.5; cursor: default; }
 .dim { color: var(--dim); }
+.leg-tag, .badge { font-size: 12px; padding: 0 5px; border: 1px solid var(--line); color: var(--accent); white-space: nowrap; }
+.badge { display: inline-block; margin-bottom: 4px; color: var(--gold); border-color: var(--gold); }
+.fleet-panel .buttons { margin-top: 6px; }
 .needs { color: var(--needs-ink); background: var(--gold); padding: 0 5px; font-weight: bold; }
 .fail { color: var(--fail-ink); background: var(--state-failed); padding: 0 5px; font-weight: bold; }
 .label { position: absolute; font-size: 12px; white-space: nowrap; text-shadow: var(--label-shadow); }
@@ -99,9 +102,14 @@ body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.4 ui-mo
 .lane-head { position: absolute; left: 12px; display: flex; gap: 6px; white-space: nowrap; pointer-events: auto; cursor: pointer; font-weight: bold; letter-spacing: 1px; }
 .lane-head.compact { min-height: 40px; align-items: center; }
 .lane-head > * { flex: 0 0 auto; }
-.lane-head > .head-name, .lane-head > .head-count { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.lane-head > .head-name { flex: 0 1 auto; }
-.lane-head > .head-count { flex: 0 100 auto; }
+.lane-head .head-name, .lane-head .head-count, .lane-head .head-route { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.lane-head .head-name { flex: 0 1 auto; }
+.lane-head .head-count { flex: 0 100 auto; }
+.lane-head .head-route { flex: 0 100 auto; font-weight: normal; letter-spacing: 0; }
+.lane-head.routed { display: block; }
+.head-line { display: flex; gap: 6px; }
+.head-line > * { flex: 0 0 auto; }
+.lane-head.routed > .head-route { display: block; }
 .label .ship-id, .label .clamp { overflow: hidden; text-overflow: ellipsis; }
 .label .clamp { display: -webkit-box; -webkit-box-orient: vertical; white-space: normal; }
 @media (max-width: 759px) {

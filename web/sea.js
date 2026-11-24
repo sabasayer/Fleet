@@ -1,5 +1,5 @@
 import { anchorGrid, beaconGrid, blit, boatGrid, flagColor, hash, memberColor, shipGrid, snap, WOOD } from './art.js'
-import { CONVOY_HEAD, crewLeft, crewOf, crewRight, detailFor, easeOut, floatTop, headRoom, laneHeadText, laneLabels, LABEL_ROW, layoutFor, lerp, metricsFor, mixLayout, padHit, placeX, scoutRight, shapeKey, shipLeft, trackSegments, currentLabel, TOP, TWEEN_MS, waterLineY, zoneEdge } from './layout.js'
+import { CONVOY_HEAD, crewLeft, crewOf, crewRight, detailFor, easeOut, floatTop, headRoom, laneHeadText, laneLabels, LABEL_ROW, layoutFor, lerp, metricsFor, mixLayout, padHit, placeX, routeStrip, scoutRight, shapeKey, shipLeft, trackSegments, currentLabel, TOP, TWEEN_MS, waterLineY, zoneEdge } from './layout.js'
 import { theme } from './theme.js'
 import { lifeState, LIFE_COLOR, LIFE_SHORT, shipPhase, ZONES } from './life.js'
 
@@ -43,6 +43,12 @@ function admiralNote(convoy, admiralJump) {
   if (!result || result.status === 'focused' || result.status === 'resumed') return ''
 
   return ` <span class="jump-msg ${result.status === 'fallback' ? 'warn' : 'bad'}">${escapeHtml(result.command ? `${result.message} ${result.command}` : result.message)}</span>`
+}
+
+export function laneHeadHtml({ fleet, metrics, size, lane, left, right, band, alphaStyle, waiting }) {
+  const strip = routeStrip(fleet.brief)
+  const route = strip ? `<span class="dim head-route" data-testid="route-strip">${strip.marks} ${escapeHtml(strip.name)}</span>` : ''
+  return `<div class="lane-head${metrics.compact ? ' compact' : strip ? ' routed' : ''}" data-fleet="${escapeHtml(fleet.id)}" style="top:${lane.y + (metrics.compact ? 2 : 5)}px;max-width:${metrics.compact ? size.w - 24 : headRoom(left, right, band)}px;${alphaStyle}">${strip && !metrics.compact ? '<div class="head-line">' : ''}<span class="head-name" style="color:color-mix(in srgb, ${escapeHtml(fleet.color)} var(--head-mix), #000)">▶ ${escapeHtml(fleet.name.toUpperCase())}</span><span class="dim head-count">${laneHeadText(fleet.ships)}</span>${strip && !metrics.compact ? '' : route}${waiting ? `<span class="needs">${waiting} need you</span>` : ''}${strip && !metrics.compact ? `</div>${route}` : ''}</div>`
 }
 
 export function createSea(canvas, ui, scroller, world) {
@@ -125,7 +131,7 @@ export function createSea(canvas, ui, scroller, world) {
       ctx.fillRect(Math.round((right + 40) * dpr), Math.round(lane.y * dpr), 12 * dpr, Math.round(lane.h * dpr))
 
       const waiting = fleet.ships.filter(s => s.needsCaptain).length
-      html += `<div class="lane-head${metrics.compact ? ' compact' : ''}" data-fleet="${escapeHtml(fleet.id)}" style="top:${lane.y + (metrics.compact ? 2 : 5)}px;max-width:${metrics.compact ? size.w - 24 : headRoom(left, right, band)}px;${opacity(laneAlpha)}"><span class="head-name" style="color:color-mix(in srgb, ${escapeHtml(fleet.color)} var(--head-mix), #000)">▶ ${escapeHtml(fleet.name.toUpperCase())}</span><span class="dim head-count">${laneHeadText(fleet.ships)}</span>${waiting ? `<span class="needs">${waiting} need you</span>` : ''}</div>`
+      html += laneHeadHtml({ fleet, metrics, size, lane, left, right, band, alphaStyle: opacity(laneAlpha), waiting })
 
       fleet.ships.forEach(ship => {
         const place = layout.ships[ship.ship]

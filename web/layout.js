@@ -5,6 +5,7 @@ export const TWEEN_MS = 450
 export const LABEL_COLUMN = 170
 export const RIGHT_MARGIN = 70
 export const FLEET_HEAD = 28
+export const ROUTE_LINE = 20
 export const TOP = 64
 export const EDGE = 16
 export const COMPACT_PX = 640
@@ -84,6 +85,14 @@ export function laneHeadText(ships) {
   return `${ships.length - scouts} ships${scouts ? ` · ${scouts} scout${scouts === 1 ? '' : 's'}` : ''}`
 }
 
+export function routeStrip(brief) {
+  if (brief?.status !== 'ok' || brief.legs.length === 0) return null
+  const current = brief.legs.findIndex(leg => leg.state === 'open')
+  const marks = brief.legs.map((leg, i) => (leg.state === 'done' ? '●' : i === current ? '◉' : '○')).join('')
+
+  return { marks, name: current < 0 ? 'arrived' : brief.legs[current].name }
+}
+
 const HEAD_LEFT = 12
 const HEAD_GAP = 20
 const CREW_LABEL_HALF = 42
@@ -146,6 +155,8 @@ export function laneLabels(left, right, band, compact) {
   return { items: placed, rows: Math.max(...placed.map(item => item.row)) + 1 }
 }
 
+export const headFor = (metrics, fleet) => metrics.head + (!metrics.compact && routeStrip(fleet.brief) ? ROUTE_LINE : 0)
+
 const WIDE = { compact: false, labelColumn: LABEL_COLUMN, rightMargin: RIGHT_MARGIN, head: FLEET_HEAD, tintTop: 24, labelTop: 6, bottomPad: 0 }
 
 export function metricsFor({ w, band = false }) {
@@ -166,6 +177,8 @@ export function padHit(hit, min = MIN_TAP) {
 export const initialView = fleets => ({ level: 'armada', cursor: fleets[0]?.id ?? null })
 
 export const fleetOfShip = (fleets, name) => fleets.find(f => f.ships.some(s => s.ship === name))
+
+export const fleetEntry = (view, fleets) => (view.level === 'fleet' ? (fleetOfShip(fleets, view.cursor)?.id ?? null) : null)
 
 export function focusFleet(view, fleets) {
   return view.level === 'armada' ? fleets.find(f => f.id === view.cursor) : fleetOfShip(fleets, view.cursor)
@@ -226,13 +239,13 @@ export function layoutFor(view, fleets, size) {
   const focusIndex = fleets.indexOf(focus)
   const rowHeight = spriteRows(detail) * scale + (view.level === 'armada' ? 22 : 40)
   const metrics = metricsFor(size)
-  const head = metrics.head
   const out = { scale, lanes: {}, ships: {} }
   const shiftable = { lanes: [], ships: [] }
   let target = null
   let y = TOP
 
   fleets.forEach((fleet, index) => {
+    const head = headFor(metrics, fleet)
     if (view.level !== 'armada' && fleet !== focus) {
       const hiddenY = index < focusIndex ? -260 : (metrics.compact ? Math.max(size.h, y) : size.h) + 60
       out.lanes[fleet.id] = { y: hiddenY, h: head + fleet.ships.length * rowHeight, a: 0 }

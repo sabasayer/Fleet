@@ -1,8 +1,8 @@
 import './embed.js'
-import { afterDock, focusFleet, initialView, move, reconcile, showScoutBand, toArmada, toFleet, toShip, zoomIn, zoomOut } from './layout.js'
+import { afterDock, fleetEntry, focusFleet, initialView, move, reconcile, showScoutBand, toArmada, toFleet, toShip, zoomIn, zoomOut } from './layout.js'
 import { requestJump } from './jump.js'
 import { isTyping, keyAction, keysHtml, pressAction } from './keys.js'
-import { sendAction } from './actions.js'
+import { openBrief, sendAction } from './actions.js'
 import { onSea, seaFleets, shipPhase } from './life.js'
 import { chipsHtml, filterCount, filterLabel, isActive, movePick, pickedName, searchKey, shownFleets } from './search.js'
 import { newShipFormHtml, requestNewShip, repoChoices, preselectedRepo, optionsHtml, startHint, imagesHtml, pastedImageFiles, readAsDataUrl } from './newship.js'
@@ -45,6 +45,7 @@ let lastUi = ''
 let lastCrumbs = ''
 let lastSide = ''
 let lastOpen = null
+let lastEntry = null
 let jump = null
 let starting = []
 let newShip = null
@@ -92,8 +93,10 @@ function renderChips() {
   searchBox.classList.toggle('filtered', filterCount(search) > 0)
 }
 
+let briefMessage = null
+
 function renderSide() {
-  const html = panelHtml({ fleets: allFleets, view, now, opened: harbourOpen, jump, starting, confirm, search, split: shortQuery.matches })
+  const html = panelHtml({ fleets: allFleets, view, now, opened: harbourOpen, jump, starting, confirm, search, split: shortQuery.matches, briefMessage })
   right.classList.toggle('empty', allFleets.length === 0 && html === '')
   renderChips()
   if (html === lastSide) return
@@ -101,8 +104,11 @@ function renderSide() {
   side.innerHTML = lastSide = html
   const open = side.querySelector(shortQuery.matches ? '.open-panel' : '.cur')
   const opened = open?.dataset.ship ?? open?.dataset.open ?? null
-  if (opened !== lastOpen) open?.scrollIntoView({ block: 'nearest' })
+  const entry = fleetEntry(view, allFleets)
+  if (entry !== lastEntry && entry) side.scrollTop = 0
+  else if (opened !== lastOpen) open?.scrollIntoView({ block: 'nearest' })
   else side.scrollTop = scroll
+  lastEntry = entry
   lastOpen = opened
 }
 
@@ -127,6 +133,7 @@ function setConfirm(next) {
 function setView(next) {
   if (confirm) setConfirm(null)
   harbourOpen = null
+  briefMessage = null
   view = next
   schedule()
 }
@@ -310,6 +317,15 @@ async function copyCommand(text) {
 }
 
 side.addEventListener('click', async event => {
+  const brief = event.target.closest('[data-open-brief]')
+  if (brief) {
+    const fleet = brief.dataset.openBrief
+    const text = await openBrief(fleet)
+    briefMessage = text ? { fleet, text } : null
+    renderSide()
+
+    return
+  }
   const jumpButton = event.target.closest('[data-jump]')
   if (jumpButton) return void startJump(jumpButton.dataset.jump)
   const copyButton = event.target.closest('[data-copy]')

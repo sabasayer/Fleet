@@ -1,10 +1,16 @@
 {
   "shop": {
     "name": "Webshop",
-    "color": "#d96fa8"
+    "color": "#d96fa8",
+    "brief": "fixtures/demo-briefs/shop/FLEET.md"
   },
   "gallery": {
     "name": "Photo gallery",
-    "color": "#3fb3a0"
+    "color": "#3fb3a0",
+    "brief": "fixtures/demo-briefs/gallery/FLEET.md"
+  },
+  "docs": {
+    "name": "Docs site",
+    "color": "#d9a441"
   }
 }
