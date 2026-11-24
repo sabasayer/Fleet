@@ -28,12 +28,14 @@ c.add_argument("--title", required=True)
 c.add_argument("--fleet", required=True)
 c.add_argument("--task", help="link to the task, if there is one")
 c.add_argument("--convoy", help="name of the convoy this ship sails in")
+c.add_argument("--leg", help="id of the leg; default is the first open leg of the fleet's brief")
 mr_args(c)
 s = sub.add_parser("scout", help="make the ship file of a scout, with no MR")
 s.add_argument("ship")
 s.add_argument("--title", required=True)
 s.add_argument("--fleet", required=True)
 s.add_argument("--task", help="link to the task, if there is one")
+s.add_argument("--leg", help="id of the leg; default is the first open leg of the fleet's brief")
 m = sub.add_parser("add-mr", help="add the next MR")
 m.add_argument("ship")
 m.add_argument("--task", help="link to the task; used only when the ship has none yet")
@@ -75,6 +77,93 @@ def convoy_name(value):
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", value):
         fail(f"bad convoy name: {value}")
     return value
+
+
+DOT = "[^\n\r\u2028\u2029]"  # JS `.`; \w is spelled out because JS \w is ASCII-only
+KEY = re.compile(r"^([A-Za-z_][A-Za-z0-9_-]*):(?:\s+(" + DOT + r"*))?$")
+
+
+def trim(s):
+    """JS trim(): also strips a BOM."""
+    return s.strip().strip("\ufeff").strip()
+
+
+def scalar(raw):
+    v = trim(raw or "")
+    q = v[:1]
+    if q not in ("'", '"'):
+        return trim(re.sub(r"(^|\s)#" + DOT + "*$", "", v))
+    if len(v) >= 2 and v[-1] == q:
+        return v[1:-1]
+    m = re.fullmatch(f"{q}([^{q}]*){q}\\s+#" + DOT + "*", v)
+    if not m:
+        raise ValueError("unclosed quote")
+    return m[1]
+
+
+def open_leg(text):
+    """First open leg id of a brief's frontmatter; same subset as parseBrief in src/brief.ts."""
+    lines = text.replace("\r\n", "\n").split("\n")
+    if trim(lines[0]) != "---":
+        raise ValueError("no frontmatter")
+    end = next((i for i in range(1, len(lines)) if trim(lines[i]) == "---"), None)
+    if end is None:
+        raise ValueError("frontmatter not closed")
+    legs, leg, in_legs = [], None, False
+    for line in lines[1:end]:
+        if not trim(line) or trim(line).startswith("#"):
+            continue
+        if in_legs and re.match(r"(\s|-\s)", line):
+            item = re.match(r"\s*-\s+(" + DOT + "*)$", line)
+            m = KEY.match(item[1] if item else trim(line))
+            if not m or (not item and leg is None):
+                raise ValueError("bad leg line")
+            if item:
+                leg = {}
+                legs.append(leg)
+            leg[m[1]] = scalar(m[2])
+            continue
+        leg, in_legs = None, False
+        m = KEY.match(line)
+        if not m:
+            raise ValueError("bad line")
+        if m[1] == "legs":
+            rest = scalar(m[2])
+            if rest not in ("", "[]"):
+                raise ValueError("legs must be a list")
+            in_legs = rest == ""
+        else:
+            scalar(m[2])
+    return next((l.get("id", "") for l in legs if l.get("state", "").lower() == "open"), "")
+
+
+def brief_leg(fleet):
+    """Leg of the fleet's brief, found like fleet does. Broken brief: warn, no leg."""
+    home = os.environ.get("CREW_FLEET_HOME") or os.path.expanduser("~/.fleet")
+    try:
+        with open(os.path.join(home, "fleets.json")) as f:
+            config = json.load(f).get(fleet)
+    except (OSError, ValueError, AttributeError):
+        return None
+    if not isinstance(config, dict):
+        return None
+    brief = config.get("brief")
+    repos = config.get("repos")
+    repo = repos[0] if isinstance(repos, list) and repos else None
+    if isinstance(brief, str) and brief:
+        brief_path = re.sub(r"^~(?=/)", os.path.expanduser("~"), brief)
+    elif isinstance(repo, str) and repo:
+        brief_path = os.path.join(repo, "FLEET.md")
+    else:
+        return None
+    try:
+        with open(brief_path, encoding="utf-8", errors="replace") as f:
+            return open_leg(f.read()) or None
+    except FileNotFoundError:
+        return None
+    except (OSError, ValueError):
+        print(f"crew-ship: warning: brief unreadable: {brief_path}", file=sys.stderr)
+        return None
 
 
 def mr_entry(n):
@@ -152,6 +241,9 @@ if a.cmd in ("create", "scout"):
         "session": None,
         "mrs": [] if is_scout else [mr_entry(1)],
     }
+    leg = clean("--leg", a.leg) if a.leg is not None else brief_leg(data["fleet"])
+    if leg:
+        data["leg"] = leg
     message = "scout started" if is_scout else "MR 1 added"
 else:
     try:
