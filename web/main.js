@@ -397,6 +397,11 @@ document.addEventListener('keydown', event => {
 
     return
   }
+  if (event.key === 'Escape' && view.level === 'armada' && window.parent !== window) {
+    window.parent.postMessage({ type: 'console-key', key: 'Escape', code: event.code, altKey: false }, '*')
+
+    return
+  }
   const act = {
     Escape: () => zoomOut(view, fleets),
     ArrowLeft: () => zoomOut(view, fleets),
