@@ -94,13 +94,13 @@ export function colorFor(name: string) {
   return `hsl(${h} 55% 50%)`
 }
 
-function readFleets(home: string): Record<string, FleetConfig> {
+export function readFleets(home: string): Record<string, FleetConfig> {
   const j = readJson(join(home, 'fleets.json'))
 
   return j && typeof j === 'object' && !Array.isArray(j) ? j : {}
 }
 
-function briefPath(config: FleetConfig) {
+export function briefPath(config: FleetConfig) {
   if (typeof config.brief === 'string' && config.brief) return config.brief.replace(/^~(?=\/)/, homedir())
   const repo = Array.isArray(config.repos) ? config.repos[0] : undefined
 

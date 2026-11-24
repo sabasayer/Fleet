@@ -1,6 +1,7 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto'
 import { chmodSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { execFile } from 'node:child_process'
 import { createServer, type IncomingMessage, type Server } from 'node:http'
 
 import { readShip, sendToShip } from './relay.ts'
@@ -9,7 +10,8 @@ import { jump, realJumpDeps, type JumpDeps, type JumpResult, type JumpShip } fro
 import { applyAction, isAction, isShipName, readStored, writeStored } from './life.ts'
 import { consoleFeed } from './console.ts'
 import { page } from './page.ts'
-import { fleetHome, readState, turnedBackScout } from './state.ts'
+import { readBrief } from './brief.ts'
+import { briefPath, fleetHome, readFleets, readState, turnedBackScout } from './state.ts'
 import type { Watcher } from './watch.ts'
 
 const HOST = '127.0.0.1'
@@ -75,9 +77,19 @@ const loadToken = (home: string) => {
   return fresh
 }
 
+export type CrewOpen = (path: string) => Promise<void>
+
+export const realCrewOpen: CrewOpen = path =>
+  new Promise((resolve, reject) =>
+    execFile('crew-open', [path], { timeout: 10000 }, error => {
+      if (!error) return resolve()
+      reject(new Error((error as NodeJS.ErrnoException).code === 'ENOENT' ? 'crew-open was not found on PATH.' : 'crew-open failed.'))
+    }),
+  )
+
 export type Running = { port: number; token: string; close: () => Promise<void> }
 
-export async function startServer({ port, env = process.env, watcher, jumpDeps = realJumpDeps(env), newShipDeps = realNewShipDeps, clock = Date.now }: { port: number; env?: NodeJS.ProcessEnv; watcher?: Watcher; jumpDeps?: JumpDeps; newShipDeps?: NewShipDeps; clock?: () => number }): Promise<Running> {
+export async function startServer({ port, env = process.env, watcher, jumpDeps = realJumpDeps(env), newShipDeps = realNewShipDeps, clock = Date.now, crewOpen = realCrewOpen }: { port: number; env?: NodeJS.ProcessEnv; watcher?: Watcher; jumpDeps?: JumpDeps; newShipDeps?: NewShipDeps; clock?: () => number; crewOpen?: CrewOpen }): Promise<Running> {
   const token = loadToken(fleetHome(env))
   let own = new Set<string>()
   const jumping = new Map<string, Promise<JumpResult>>()
@@ -164,6 +176,20 @@ export async function startServer({ port, env = process.env, watcher, jumpDeps =
     if (req.method === 'POST') {
       if (!validToken(req)) return send(403, 'text/plain', 'forbidden')
       if (url.pathname === '/api/ping') return send(200, 'application/json', '{"ok":true}')
+      const brief = /^\/api\/fleets\/([^/]+)\/brief\/open$/.exec(url.pathname)
+      if (brief) {
+        req.resume()
+        const id = safeDecode(brief[1])
+        if (!readState(env).fleets.some(f => f.id === id)) return send(404, 'text/plain', 'not found')
+        const path = briefPath(readFleets(fleetHome(env))[id] ?? {})
+        if (!path || readBrief(path).status !== 'ok') return send(409, 'text/plain', 'no readable brief')
+        crewOpen(path).then(
+          () => send(200, 'application/json', '{"ok":true}'),
+          error => send(500, 'application/json', JSON.stringify({ status: 'error', message: (error as Error).message || 'crew-open failed.' })),
+        )
+
+        return
+      }
       if (url.pathname === '/api/ship') {
         readBody(req).then(
           body => shipAction(body, send),

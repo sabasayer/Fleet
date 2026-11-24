@@ -91,14 +91,30 @@ const linksHtml = ship => {
   return chips.length > 0 ? `<p class="links">${chips.join('')}</p>` : ''
 }
 
-const goal = ship => `<p>Goal: ${escapeHtml(ship.title)}</p>${ship.convoy ? `<p class="dim">Convoy: ${escapeHtml(ship.convoy)}</p>` : ''}${linksHtml(ship)}`
+const legTag = (ship, fleet) => {
+  const name = ship.routed ? fleet.brief?.legs?.find(l => l.id === ship.leg)?.name : null
+
+  return name ? ` <span class="leg-tag" data-testid="leg-tag">${escapeHtml(name)}</span>` : ''
+}
+
+function fleetBlock(fleet, message) {
+  const brief = fleet?.brief
+  if (!brief) return ''
+  const head = `<section class="hud-block fleet-panel" data-testid="fleet-panel" data-fleet-panel="${escapeHtml(fleet.id)}"><h3>${escapeHtml(fleet.name)}</h3>`
+  if (brief.status !== 'ok') return `${head}<p class="dim">${brief.status === 'none' ? 'no brief' : 'brief unreadable'}</p></section>`
+  const note = message?.fleet === fleet.id ? `<p class="jump-msg bad">${escapeHtml(message.text)}</p>` : ''
+
+  return `${head}${brief.draft ? '<span class="badge" data-testid="draft-badge">draft</span>' : ''}${brief.summary ? `<p>${escapeHtml(brief.summary)}</p>` : ''}${brief.destination ? `<p class="dim">Destination: ${escapeHtml(brief.destination)}</p>` : ''}<div class="buttons"><button data-open-brief="${escapeHtml(fleet.id)}">open brief</button></div>${note}</section>`
+}
+
+const goal = (ship, tag = '') => `<p>Goal: ${escapeHtml(ship.title)}${tag}</p>${ship.convoy ? `<p class="dim">Convoy: ${escapeHtml(ship.convoy)}</p>` : ''}${linksHtml(ship)}`
 
 const mrStates = ship =>
   ship.mrs.length > 1 && ship.life ? `<p class="dim">${ship.life.mrs.map(m => `MR ${m.n}: ${ZONE_NAME[m.state] ?? m.state}`).join(' · ')}</p>` : ''
 
-function openView(ship, jump, confirm) {
+function openView(ship, jump, confirm, tag = '') {
   return `<div class="open">
-    ${goal(ship)}
+    ${goal(ship, tag)}
     ${ship.mrs.length > 0 && ship.mrs.every(mr => safeUrl(mr.url)) ? '' : `<p class="dim">${ship.mrs.length} ${ship.mrs.length === 1 ? 'MR' : 'MRs'}</p>`}
     ${mrStates(ship)}
     ${(ship.checks ?? []).map(c => `<p class="dim">MR ${c.n} ${escapeHtml(c.text)} · ${ago(c.at, Date.now())}</p>`).join('')}
@@ -117,11 +133,11 @@ function shipRow({ ship, fleet }, open, now, showFleet, jump, confirm, picked = 
   const fleetName = showFleet ? ` <span class="dim">· ${escapeHtml(fleet.name)}</span>` : ''
 
   return `<div class="row${need ? ' hot' : ''}${open ? ' cur' : ''}${picked ? ' pick' : ''}" data-ship="${escapeHtml(ship.ship)}">
-    ${badge(ship)} <b>${escapeHtml(ship.title)}</b> <span class="dim">${escapeHtml(ship.ship)}</span>${fleetName}<br>
+    ${badge(ship)} <b>${escapeHtml(ship.title)}</b> <span class="dim">${escapeHtml(ship.ship)}</span>${fleetName}${open && inline ? '' : legTag(ship, fleet)}<br>
     ${need ? `<span style="color:${needsColor(need)}">Waiting for you: ${escapeHtml(need.reason)}</span><br>` : ''}
     <span class="dim">${phase} · ${ago(updatedAt(ship), now)}</span>
     ${scouting ? '' : bar(crew, ship)}
-    ${open && inline ? openView(ship, jump, confirm) : ''}
+    ${open && inline ? openView(ship, jump, confirm, legTag(ship, fleet)) : ''}
   </div>`
 }
 
@@ -164,16 +180,17 @@ function resultsHtml(all, search, view, now, opened, jump, confirm, inline) {
 
 function openBlock(all, view, now, opened, jump, confirm) {
   const name = opened ?? openShipName(view)
-  const ship = allShips(all).find(entry => entry.ship.ship === name)?.ship
+  const entry = allShips(all).find(e => e.ship.ship === name)
+  const ship = entry?.ship
 
-  return ship ? `<section class="hud-block open-panel" data-open="${escapeHtml(ship.ship)}"><h3>${escapeHtml(ship.title)}</h3>${openView(ship, jump, confirm)}</section>` : ''
+  return ship ? `<section class="hud-block open-panel" data-open="${escapeHtml(ship.ship)}"><h3>${escapeHtml(ship.title)}</h3>${openView(ship, jump, confirm, legTag(ship, entry.fleet))}</section>` : ''
 }
 
-export function panelHtml({ fleets: all, view, now, opened = null, jump, starting = [], confirm = null, search = null, split = false }) {
+export function panelHtml({ fleets: all, view, now, opened = null, jump, starting = [], confirm = null, search = null, split = false, briefMessage = null }) {
   const inline = !split
   const startingBlock = startingHtml(starting, now)
   if (all.length === 0) return startingBlock
-  const top = split ? openBlock(all, view, now, opened, jump, confirm) : ''
+  const top = `${view.level === 'fleet' ? fleetBlock(focusFleet(view, all), briefMessage) : ''}${split ? openBlock(all, view, now, opened, jump, confirm) : ''}`
   if (search && isActive(search)) return `${top}${startingBlock}${resultsHtml(all, search, view, now, opened, jump, confirm, inline)}`
   const fleets = seaFleets(all, now)
   const waiting = waitingShips(fleets)

@@ -18,6 +18,8 @@ Zoom in with → and out with ←. There are three levels.
 
 ![Ship view](docs/img/ship.png)
 
+A fleet with a route (a `FLEET.md` brief, or a `brief` path in `fleets.json`) shows a strip in its lane head: one mark per leg (`●` done, `◉` current, `○` open) and the current leg's name, or "arrived". At fleet level the side panel gets a fleet panel with the summary, the destination, a `draft` badge and an `open brief` button, which runs `crew-open` on the file. Ships on a leg show a small tag with the leg name. A fleet without a brief shows "no brief".
+
 ## Run
 
 ```
@@ -149,7 +151,7 @@ It is one JSON object. Each key is a fleet id (the `fleet` field of `ship.json`)
 - `color`: any CSS colour. Default: a colour made from the id.
 - `release_check`: a shell command. Fleet runs it with `/bin/sh -c`. Leave it out to mark `released` by hand.
 - `repos`: a list of absolute folder paths. The "new ship" form shows them first, then the repos of past ships. Entries that are not absolute paths are ignored. If the fleet has only one repo choice, the form fills it in. Fleet still checks the chosen folder when a ship starts.
-- `brief`: path of the fleet's brief file. `~/` means your home folder. Otherwise the path is absolute. It wins over `FLEET.md` in the first repo. If the file is missing, the fleet has no brief.
+- `brief`: path of the fleet's brief file. `~/` means your home folder. Otherwise the path is absolute, or relative to where Fleet starts (`npm run demo` uses this). It wins over `FLEET.md` in the first repo. If the file is missing, the fleet has no brief.
 
 ```json
 {
