@@ -149,6 +149,7 @@ It is one JSON object. Each key is a fleet id (the `fleet` field of `ship.json`)
 - `color`: any CSS colour. Default: a colour made from the id.
 - `release_check`: a shell command. Fleet runs it with `/bin/sh -c`. Leave it out to mark `released` by hand.
 - `repos`: a list of absolute folder paths. The "new ship" form shows them first, then the repos of past ships. Entries that are not absolute paths are ignored. If the fleet has only one repo choice, the form fills it in. Fleet still checks the chosen folder when a ship starts.
+- `brief`: path of the fleet's brief file. `~/` means your home folder. Otherwise the path is absolute. It wins over `FLEET.md` in the first repo. If the file is missing, the fleet has no brief.
 
 ```json
 {
@@ -164,6 +165,37 @@ It is one JSON object. Each key is a fleet id (the `fleet` field of `ship.json`)
   }
 }
 ```
+
+### FLEET.md (the brief)
+
+A fleet may have a brief: a `FLEET.md` at the root of its first repo (`repos[0]`), or the file named by `brief`. Fleet reads only the frontmatter, never writes the file, and never breaks if it is wrong. A missing file means no brief. A file Fleet cannot read shows as "unreadable". Every field is optional.
+
+```markdown
+---
+name: Example game
+summary: One line about what the project is.
+destination: One line about where it is going.
+draft: true
+legs:
+  - id: toy1
+    name: "Toy 1: core loop"
+    state: done
+    question: Is the core loop fun?
+    exit: Soft pass after 6 playtests
+  - id: playtest
+    name: Outside playtest
+    state: open
+    question: Does a new player ask for another go?
+    exit: One session with a new player
+---
+
+Free prose. Fleet never reads it.
+```
+
+- `legs` is the route, in order. `state` is `done` or `open`. The current leg is the first open one.
+- `draft: true` means an agent wrote the brief and the captain has not checked it.
+- A ship's optional `leg` field in `ship.json` names a leg `id`. A ship with no leg, or a leg the route lacks, is unrouted.
+- Values are plain or quoted text. Quote a value that has `: ` in it. A leg is a flat map: nested lists or maps inside a leg make the brief unreadable.
 
 ### release_check rules
 
