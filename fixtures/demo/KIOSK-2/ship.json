@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "ship": "KIOSK-2",
+  "title": "Fix the touch calibration",
+  "task": null,
+  "fleet": "kiosk",
+  "created": "2026-10-21T10:00:00Z",
+  "session": {
+    "id": "00000000-0000-4000-8000-000000000042",
+    "updated": "2099-01-01T00:00:00Z"
+  },
+  "mrs": [
+    {
+      "n": 1,
+      "repo": "/work/kiosk",
+      "remote": "gitlab.com/demo/kiosk",
+      "worktree": "/work/kiosk-KIOSK-2",
+      "branch": "feat/KIOSK-2",
+      "url": null
+    }
+  ],
+  "leg": "install"
+}

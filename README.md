@@ -18,7 +18,7 @@ Zoom in with → and out with ←. There are three levels.
 
 ![Ship view](docs/img/ship.png)
 
-A fleet with a route (a `FLEET.md` brief, or a `brief` path in `fleets.json`) shows a strip in its lane head: one mark per leg (`●` done, `◉` current, `○` open) and the current leg's name, or "arrived". At fleet level the side panel gets a fleet panel with the summary, the destination, a `draft` badge and an `open brief` button, which runs `crew-open` on the file. Ships on a leg show a small tag with the leg name. A fleet without a brief shows "no brief".
+A fleet with a route (a `FLEET.md` brief, or a `brief` path in `fleets.json`) shows a strip in its lane head: one mark per leg (`●` done, `◉` current, `○` open) and the current leg's name, or "arrived". At fleet level the side panel gets a fleet panel with the summary, the destination, a `draft` badge and an `open brief` button, which runs `crew-open` on the file. Ships on a leg show a small tag with the leg name. A fleet without a brief shows "no brief". Inside a routed fleet, a route row above the ships has one chip per leg and an `all` chip. A click on a chip, or `[` and `]`, shows only that leg's ships (the default is the current leg plus ships with no leg) and opens a leg panel with the leg's question, exit and ships. `all` shows every ship and closes the panel; `Esc` still zooms out.
 
 ## Run
 

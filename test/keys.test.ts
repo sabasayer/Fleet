@@ -75,5 +75,9 @@ test('buttons show their key, and ask for confirmation when armed', () => {
 })
 
 test('the key list names every key', () => {
-  for (const key of ['j', 's', 'p', 'f', 'b', 'u', 'n', 'o', '?']) assert.ok(keysHtml().includes(`<b>${key}</b>`))
+  for (const key of ['j', 's', 'p', 'f', 'b', 'u', 'n', 'o', '?', '[ ]']) assert.ok(keysHtml().includes(`<b>${key}</b>`))
+})
+
+test('the key list explains [ ] as moving the leg filter along the route', () => {
+  assert.match(keysHtml(), /<b>\[ \]<\/b> Move the leg filter along the route/)
 })

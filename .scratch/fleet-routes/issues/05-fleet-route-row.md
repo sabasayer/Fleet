@@ -3,7 +3,7 @@
 Repo: sabasayer/fleet
 Status: open
 Blocked by: 04
-Assignee:
+Assignee: crew fleet-routes-05
 
 ## What
 

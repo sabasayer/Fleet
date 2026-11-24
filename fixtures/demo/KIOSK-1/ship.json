@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "ship": "KIOSK-1",
+  "title": "Add a map of the hall",
+  "task": null,
+  "fleet": "kiosk",
+  "created": "2026-10-21T10:00:00Z",
+  "session": {
+    "id": "00000000-0000-4000-8000-000000000041",
+    "updated": "2099-01-01T00:00:00Z"
+  },
+  "mrs": [
+    {
+      "n": 1,
+      "repo": "/work/kiosk",
+      "remote": "gitlab.com/demo/kiosk",
+      "worktree": "/work/kiosk-KIOSK-1",
+      "branch": "feat/KIOSK-1",
+      "url": null
+    }
+  ],
+  "leg": "layout"
+}
