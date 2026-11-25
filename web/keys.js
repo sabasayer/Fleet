@@ -12,6 +12,7 @@ export const KEY_LIST = [
   ['x', 'Remove → harbour, from any state (press twice)'],
   ['n', 'New ship'],
   ['/', 'Search ships (Esc clears)'],
+  ['r', 'Switch between the ships view and the routes view'],
   ['o', 'Show or hide the scouting band'],
   ['?', 'Show or hide this list'],
   ['[ ]', 'Move the leg filter along the route'],
@@ -24,6 +25,7 @@ export function keyAction({ key, ship, typing, level, route }) {
   if (typing) return null
   if (route && level !== 'armada' && (key === ']' || key === '[')) return key === ']' ? 'leg-next' : 'leg-prev'
   if (key === 'n') return 'new'
+  if (key === 'r' && level === 'armada') return 'routes'
   if (key === '?') return 'help'
   if (key === '/') return 'search'
   if (!ship) return null

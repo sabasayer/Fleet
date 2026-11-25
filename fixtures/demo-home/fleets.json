@@ -17,5 +17,10 @@
     "name": "Help kiosk",
     "color": "#7a8fd9",
     "brief": "fixtures/demo-briefs/kiosk/FLEET.md"
+  },
+  "harbour": {
+    "name": "Harbour game",
+    "color": "#e0794a",
+    "brief": "fixtures/demo-briefs/harbour/FLEET.md"
   }
 }

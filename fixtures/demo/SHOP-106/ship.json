@@ -15,5 +15,6 @@
       "branch": "feat/SHOP-106",
       "url": "https://gitlab.com/demo/shop/-/merge_requests/1061"
     }
-  ]
+  ],
+  "leg": "orders"
 }

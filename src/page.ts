@@ -11,6 +11,20 @@ body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.4 ui-mo
 #world { position: relative; width: 100%; height: 100%; }
 #sea { position: absolute; inset: 0; width: 100%; height: 100%; display: block; image-rendering: pixelated; }
 #ui { position: absolute; inset: 0; pointer-events: none; }
+#routes { position: absolute; inset: 0; overflow-x: hidden; overflow-y: auto; padding: 64px 12px 56px; }
+#routes[hidden] { display: none; }
+.routes-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: stretch; margin-bottom: 10px; padding: 8px; background: var(--hud); border: 2px solid var(--edge); }
+.routes-row.sel { border-color: var(--accent); }
+.routes-row .rname { flex: 0 0 100%; min-width: 0; font-weight: bold; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.routes-row .rname:hover { text-decoration: underline; }
+.rcell { flex: 1 1 130px; min-width: 0; padding: 4px 6px; border: 1px solid var(--line); cursor: pointer; }
+.rcell:hover { background: var(--hover); }
+.rcell[aria-selected="true"] { background: var(--active); border-color: var(--accent); }
+.rcell .lname { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rcell .counts { display: block; white-space: nowrap; }
+.rtotals { flex: 0 1 auto; cursor: default; }
+.rtotals:hover { background: none; }
+.routes-row button { font: inherit; font-size: 12px; background: var(--active); color: var(--ink); border: 2px solid var(--line); padding: 3px 10px; cursor: pointer; }
 #right { width: 360px; height: 100vh; padding: 12px 12px 12px 0; display: flex; flex-direction: column; gap: 10px; }
 #right.empty { display: none; }
 #search-box { display: flex; flex-direction: column; gap: 6px; }
@@ -134,6 +148,7 @@ body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.4 ui-mo
   #search-box.filtered:not(.chips-open) .chip:not(.on) { display: none; }
   #crumbs { top: 8px; left: 8px; right: 8px; }
   #newship-open { left: 8px; bottom: 8px; }
+  #routes { padding: 56px 8px 8px; }
 }
 @media (max-width: 759px) and (max-height: 639px) {
   body { display: flex; flex-direction: column; height: auto; min-height: 100dvh; overflow-y: auto; overflow-x: hidden; }
@@ -153,7 +168,9 @@ body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.4 ui-mo
   .route-box { scrollbar-width: none; }
   #search-text { min-height: 40px; font-size: 16px; }
   .row { min-height: 40px; padding: 8px 4px; }
+  .routes-row button, .rcell, .rname { min-height: 40px; }
   .jump button, .buttons button, .modal-box button, #newship-open { min-height: 40px; min-width: 40px; }
+  #routes { bottom: 60px; padding-bottom: 8px; }
   .modal-box input, .modal-box textarea, .modal-box select { min-height: 40px; font-size: 16px; }
   .modal-box label.check { min-height: 40px; }
   .modal-box label.check input { width: 24px; height: 24px; min-height: 0; }
@@ -162,6 +179,9 @@ body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.4 ui-mo
   #crumbs { padding: 4px 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; }
   #crumbs a { display: inline-flex; align-items: center; min-height: 40px; min-width: 40px; padding: 0 4px; }
   #crumbs .keys { display: none; }
+}
+@media (max-width: 759px) {
+  #routes { bottom: 56px; }
 }
 `
 
@@ -194,6 +214,7 @@ export const page = (token: string) => `<!doctype html>
 <canvas id="sea"></canvas>
 <div id="ui"></div>
 </div></div>
+<div id="routes" hidden></div>
 <div id="crumbs" class="hud"></div>
 <button type="button" id="newship-open">+ new ship (n)</button>
 </div>

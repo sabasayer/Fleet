@@ -63,3 +63,22 @@ test('every leg of every demo brief has a question and an exit', () => {
     }
   }
 })
+
+// The routes view needs these on one routed demo fleet: counted by the same rule as the view (on the sea, active or docked).
+const seaShips = (ships: typeof state.fleets[number]['ships']) => ships.filter(s => s.life.stage !== 'done')
+const routed = state.fleets.filter(f => f.brief.status === 'ok' && f.brief.legs.length > 0)
+const onLeg = (f: (typeof routed)[number], id: string) => seaShips(f.ships).filter(s => s.routed && s.leg === id)
+
+test('demo has a leg whose ships need the captain', () => {
+  assert.ok(routed.some(f => f.brief.legs.some(l => onLeg(f, l.id).some(s => s.needsCaptain))))
+})
+
+test('demo has a leg with both active and docked ships', () => {
+  const active = (s: { life: { stage: string } }) => ['sailing', 'in_review'].includes(s.life.stage)
+  assert.ok(routed.some(f => f.brief.legs.some(l => onLeg(f, l.id).some(active) && onLeg(f, l.id).some(s => !active(s)))))
+})
+
+test('demo has a routed fleet with an unrouted ship on the sea and a leg with no ships', () => {
+  assert.ok(routed.some(f => seaShips(f.ships).some(s => !s.routed)))
+  assert.ok(routed.some(f => f.brief.legs.some(l => onLeg(f, l.id).length === 0)))
+})
