@@ -1,12 +1,13 @@
 import './embed.js'
-import { afterDock, fleetEntry, focusFleet, initialView, move, reconcile, showScoutBand, toArmada, toFleet, toShip, zoomIn, zoomOut } from './layout.js'
+import { afterDock, fleetEntry, fleetOfShip, focusFleet, initialView, move, reconcile, showScoutBand, toArmada, toFleet, toShip, zoomIn, zoomOut } from './layout.js'
 import { requestJump } from './jump.js'
 import { isTyping, keyAction, keysHtml, pressAction } from './keys.js'
 import { openBrief, sendAction } from './actions.js'
 import { onSea, seaFleets, shipPhase } from './life.js'
-import { chipsHtml, filterCount, filterLabel, isActive, movePick, pickedName, searchKey, shownFleets } from './search.js'
+import { chipsHtml, filterCount, filterLabel, isActive, movePick, pickedName, searchKey } from './search.js'
 import { newShipFormHtml, requestNewShip, repoChoices, preselectedRepo, optionsHtml, startHint, imagesHtml, pastedImageFiles, readAsDataUrl } from './newship.js'
 import { allShips, openShipName, panelHtml, resultShips } from './panel.js'
+import { closeLegPanel, hasRoute, pickLeg, shownSea, stepLeg, unfilteredSearch } from './legfilter.js'
 import { createSea } from './sea.js'
 import { applyTheme, cssVars, DARK, LIGHT } from './theme.js'
 
@@ -53,14 +54,16 @@ let helpOpen = false
 let confirm = null
 let search = { text: '', chip: 'all', pick: null }
 let lastChips = ''
+let legs = {}
+let emptyFleet = null
 let confirmTimer = 0
 let manual
 
 const anyScout = () => fleets.some(fleet => fleet.ships.some(ship => shipPhase(ship) === 'scouting'))
 
 function crumbHtml() {
-  if (fleets.length === 0) return 'no ships'
-  const fleet = focusFleet(view, fleets)
+  if (fleets.length === 0 && !emptyFleet) return 'no ships'
+  const fleet = focusFleet(view, fleets) ?? emptyFleet
   const parts = [`<a data-armada>armada</a>`]
   if (view.level !== 'armada' && fleet) parts.push(`<a data-fleet="${escapeHtml(fleet.id)}">${escapeHtml(fleet.name)}</a>`)
   if (view.level === 'ship') parts.push(`<span class="crumb-title">${escapeHtml(fleet.ships.find(s => s.ship === view.cursor)?.title ?? view.cursor)}</span>`)
@@ -71,7 +74,7 @@ function crumbHtml() {
 function render() {
   pending = 0
   const band = showScoutBand(manual, anyScout())
-  const { html, animating } = sea.draw({ fleets, view, frame, band, admiralJump })
+  const { html, animating } = sea.draw({ fleets, view, frame, band, admiralJump, legs, emptyFleet })
   if (html !== lastUi) ui.innerHTML = lastUi = html
   const crumb = crumbHtml()
   if (crumb !== lastCrumbs) crumbs.innerHTML = lastCrumbs = crumb
@@ -79,9 +82,25 @@ function render() {
   if (animating) schedule()
 }
 
+// Fleets as the sea shows them (search and leg filter), and the view kept on a ship that is still shown.
 function showFleets() {
-  fleets = shownFleets(seaBase, search)
-  view = reconcile(view, fleets)
+  const base = { fleets: seaBase, view, search, state: legs }
+  fleets = shownSea(base)
+  emptyFleet = null
+  const home = view.level === 'armada' ? null : fleetOfShip(seaBase, view.cursor)
+  const byLeg = home ? shownSea({ ...base, search: unfilteredSearch }).find(fleet => fleet.id === home.id) : null
+  if (home && !byLeg) {
+    if (hasRoute(home)) emptyFleet = home
+    view = { level: 'fleet', cursor: view.cursor }
+  } else if (byLeg && !byLeg.ships.some(ship => ship.ship === view.cursor)) view = { level: 'fleet', cursor: byLeg.ships[0].ship }
+  if (!emptyFleet) view = reconcile(view, fleets)
+  legs = closeLegPanel(legs, view)
+}
+
+function setLegs(next) {
+  legs = next
+  showFleets()
+  schedule()
 }
 
 const resultNames = () => resultShips(allFleets, search).map(entry => entry.ship.ship)
@@ -96,7 +115,7 @@ function renderChips() {
 let briefMessage = null
 
 function renderSide() {
-  const html = panelHtml({ fleets: allFleets, view, now, opened: harbourOpen, jump, starting, confirm, search, split: shortQuery.matches, briefMessage })
+  const html = panelHtml({ fleets: allFleets, view, now, opened: harbourOpen, jump, starting, confirm, search, split: shortQuery.matches, briefMessage, legs })
   right.classList.toggle('empty', allFleets.length === 0 && html === '')
   renderChips()
   if (html === lastSide) return
@@ -135,6 +154,7 @@ function setView(next) {
   harbourOpen = null
   briefMessage = null
   view = next
+  showFleets()
   schedule()
 }
 
@@ -346,12 +366,20 @@ side.addEventListener('click', async event => {
     return
   }
   const row = event.target.closest('[data-ship]')
+  if (row?.dataset.legShip !== undefined) return void activate(row.dataset.ship)
   if (row && !event.target.closest('a')) setView(toShip(row.dataset.ship))
 })
 
 document.addEventListener('click', event => {
   const admiral = event.target.closest?.('[data-admiral]')
   if (admiral) return void startAdmiralJump(admiral.dataset.admiral)
+  const legChip = event.target.closest?.('[data-leg]')
+  if (legChip) {
+    const fleet = focusFleet(view, allFleets)
+    if (fleet) setLegs(pickLeg(legs, fleet.id, legChip.dataset.leg))
+
+    return
+  }
   const target = event.target.closest?.('[data-fleet], [data-armada]')
   if (!target) return
   if (target.dataset.armada !== undefined) setView(toArmada(view, fleets))
@@ -371,10 +399,12 @@ const shipUnderCursor = () => {
 
 function pressKey(event) {
   const ship = shipUnderCursor()
-  const action = keyAction({ key: event.key, ship, typing: isTyping(event.target) })
+  const routed = view.level === 'armada' ? null : focusFleet(view, allFleets)
+  const action = keyAction({ key: event.key, ship, typing: isTyping(event.target), level: view.level, route: hasRoute(routed) })
   if (!action) return false
   event.preventDefault()
-  if (action === 'help') toggleHelp()
+  if (action === 'leg-next' || action === 'leg-prev') setLegs(stepLeg(legs, routed, action === 'leg-next' ? 1 : -1))
+  else if (action === 'help') toggleHelp()
   else if (action === 'new') openNewShip()
   else if (action === 'search') searchInput.focus()
   else if (action === 'jump') void startJump(ship.ship)
@@ -418,9 +448,10 @@ document.addEventListener('keydown', event => {
 
     return
   }
+  const out = () => zoomOut(view, emptyFleet ? seaBase : fleets)
   const act = {
-    Escape: () => zoomOut(view, fleets),
-    ArrowLeft: () => zoomOut(view, fleets),
+    Escape: out,
+    ArrowLeft: out,
     ArrowRight: () => zoomIn(view, fleets),
     Enter: () => zoomIn(view, fleets),
     ArrowUp: () => move(view, fleets, -1),
@@ -441,16 +472,17 @@ async function poll() {
     allFleets = state.fleets
     now = state.now
     seaBase = seaFleets(allFleets, now)
-    fleets = shownFleets(seaBase, search)
+    showFleets()
     const docked = wasOnSea && !seaBase.some(f => f.ships.some(s => s.ship === wasOnSea)) ? allFleets.find(f => f.ships.some(s => s.ship === wasOnSea)) : null
     if (docked) {
       view = afterDock(docked.id, fleets)
-    } else view = first ? initialView(fleets) : reconcile(view, fleets)
+    } else if (first) view = initialView(fleets)
     const opened = allFleets.flatMap(f => f.ships).find(s => s.ship === harbourOpen)
     if (opened && onSea(opened, now)) {
       view = toShip(opened.ship)
       harbourOpen = null
     } else if (!opened) harbourOpen = null
+    showFleets()
     starting = state.starting ?? []
     schedule()
   } catch {

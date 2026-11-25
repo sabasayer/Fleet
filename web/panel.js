@@ -6,6 +6,7 @@ import { startingHtml } from './newship.js'
 import { crewOf, currentIndex, focusFleet } from './layout.js'
 import { buttonsHtml, harbourOf, lifeState, LIFE_COLOR, LIFE_TAG, onSea, seaFleets, shipPhase, ZONE_NAME, ZONES } from './life.js'
 import { isActive, matching, pickedName } from './search.js'
+import { legPanelHtml, shownSea, unfilteredSearch } from './legfilter.js'
 
 const escapeHtml = text => String(text).replace(/[&<>"']/g, ch => `&#${ch.charCodeAt(0)};`)
 
@@ -186,13 +187,14 @@ function openBlock(all, view, now, opened, jump, confirm) {
   return ship ? `<section class="hud-block open-panel" data-open="${escapeHtml(ship.ship)}"><h3>${escapeHtml(ship.title)}</h3>${openView(ship, jump, confirm, legTag(ship, entry.fleet))}</section>` : ''
 }
 
-export function panelHtml({ fleets: all, view, now, opened = null, jump, starting = [], confirm = null, search = null, split = false, briefMessage = null }) {
+export function panelHtml({ fleets: all, view, now, opened = null, jump, starting = [], confirm = null, search = null, split = false, briefMessage = null, legs = {} }) {
   const inline = !split
   const startingBlock = startingHtml(starting, now)
   if (all.length === 0) return startingBlock
-  const top = `${view.level === 'fleet' ? fleetBlock(focusFleet(view, all), briefMessage) : ''}${split ? openBlock(all, view, now, opened, jump, confirm) : ''}`
+  const focus = focusFleet(view, all)
+  const top = `${view.level === 'fleet' ? legPanelHtml(focus, legs) || fleetBlock(focus, briefMessage) : ''}${split ? openBlock(all, view, now, opened, jump, confirm) : ''}`
   if (search && isActive(search)) return `${top}${startingBlock}${resultsHtml(all, search, view, now, opened, jump, confirm, inline)}`
-  const fleets = seaFleets(all, now)
+  const fleets = shownSea({ fleets: seaFleets(all, now), view, search: unfilteredSearch, state: legs })
   const waiting = waitingShips(fleets)
   const openName = opened ?? openShipName(view)
   const list = listedShips(view, fleets)

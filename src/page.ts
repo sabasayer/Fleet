@@ -92,6 +92,14 @@ body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.4 ui-mo
 .dim { color: var(--dim); }
 .leg-tag, .badge { font-size: 12px; padding: 0 5px; border: 1px solid var(--line); color: var(--accent); white-space: nowrap; }
 .badge { display: inline-block; margin-bottom: 4px; color: var(--gold); border-color: var(--gold); }
+.route-box { position: absolute; left: 12px; height: 26px; overflow-x: auto; overflow-y: hidden; white-space: nowrap; pointer-events: auto; scrollbar-width: thin; }
+.route-row { display: flex; gap: 4px; align-items: center; width: max-content; }
+.route-row .chip { flex: none; background: var(--hud); }
+.route-row .chip.on { background: var(--active); }
+.route-row [data-testid="route-arrived"] { padding: 0 4px; }
+.empty-note { position: absolute; left: 12px; font-size: 12px; }
+.leg-ships { display: flex; flex-direction: column; gap: 2px; }
+.leg-ship { color: var(--accent); cursor: pointer; text-decoration: underline; }
 .fleet-panel .buttons { margin-top: 6px; }
 .needs { color: var(--needs-ink); background: var(--gold); padding: 0 5px; font-weight: bold; }
 .fail { color: var(--fail-ink); background: var(--state-failed); padding: 0 5px; font-weight: bold; }
@@ -141,6 +149,8 @@ body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.4 ui-mo
 }
 @media (max-width: 759px), (pointer: coarse) {
   .chip { flex: none; display: inline-flex; align-items: center; min-height: 40px; padding: 0 12px; }
+  .route-row .chip { min-height: 22px; padding: 1px 6px; }
+  .route-box { scrollbar-width: none; }
   #search-text { min-height: 40px; font-size: 16px; }
   .row { min-height: 40px; padding: 8px 4px; }
   .jump button, .buttons button, .modal-box button, #newship-open { min-height: 40px; min-width: 40px; }

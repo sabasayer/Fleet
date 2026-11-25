@@ -1,5 +1,6 @@
 import { anchorGrid, beaconGrid, blit, boatGrid, flagColor, hash, memberColor, shipGrid, snap, WOOD } from './art.js'
-import { CONVOY_HEAD, crewLeft, crewOf, crewRight, detailFor, easeOut, floatTop, headRoom, laneHeadText, laneLabels, LABEL_ROW, layoutFor, lerp, metricsFor, mixLayout, padHit, placeX, routeStrip, scoutRight, shapeKey, shipLeft, trackSegments, currentLabel, TOP, TWEEN_MS, waterLineY, zoneEdge } from './layout.js'
+import { activeLeg, routeRowHtml } from './legfilter.js'
+import { CONVOY_HEAD, headFor, ROUTE_ROW, rowShown, crewLeft, crewOf, crewRight, detailFor, easeOut, focusFleet, floatTop, headRoom, laneHeadText, laneLabels, LABEL_ROW, layoutFor, lerp, metricsFor, mixLayout, padHit, placeX, routeStrip, scoutRight, shapeKey, shipLeft, trackSegments, currentLabel, TOP, TWEEN_MS, waterLineY, zoneEdge } from './layout.js'
 import { theme } from './theme.js'
 import { lifeState, LIFE_COLOR, LIFE_SHORT, shipPhase, ZONES } from './life.js'
 
@@ -51,6 +52,17 @@ export function laneHeadHtml({ fleet, metrics, size, lane, left, right, band, al
   return `<div class="lane-head${metrics.compact ? ' compact' : strip ? ' routed' : ''}" data-fleet="${escapeHtml(fleet.id)}" style="top:${lane.y + (metrics.compact ? 2 : 5)}px;max-width:${metrics.compact ? size.w - 24 : headRoom(left, right, band)}px;${alphaStyle}">${strip && !metrics.compact ? '<div class="head-line">' : ''}<span class="head-name" style="color:color-mix(in srgb, ${escapeHtml(fleet.color)} var(--head-mix), #000)">▶ ${escapeHtml(fleet.name.toUpperCase())}</span><span class="dim head-count">${laneHeadText(fleet.ships)}</span>${strip && !metrics.compact ? '' : route}${waiting ? `<span class="needs">${waiting} need you</span>` : ''}${strip && !metrics.compact ? `</div>${route}` : ''}</div>`
 }
 
+const routeRowBox = (fleet, top, size, alphaStyle, legs) =>
+  `<div class="route-box" style="top:${top}px;max-width:${size.w - 24}px;${alphaStyle}">${routeRowHtml(fleet, legs)}</div>`
+
+// The leg filter hides every ship of the fleet: keep the route row to change the leg, and say why the sea is empty.
+function emptyLegHtml(fleet, legs, size) {
+  const top = TOP
+  const name = fleet.brief.legs.find(leg => leg.id === activeLeg(fleet, legs))?.name ?? 'all'
+
+  return `${routeRowBox(fleet, top, size, '', legs)}<div class="empty-note dim" data-testid="leg-empty" style="top:${top + ROUTE_ROW + 4}px">No ships match the leg filter: ${escapeHtml(name)}.</div>`
+}
+
 export function createSea(canvas, ui, scroller, world) {
   const ctx = canvas.getContext('2d')
   const tween = { key: '', from: null, to: null, cur: null, t0: 0 }
@@ -72,14 +84,19 @@ export function createSea(canvas, ui, scroller, world) {
     return { layout: tween.cur, animating: t < 1 }
   }
 
-  function draw({ fleets, view, frame, band = false, admiralJump = null }) {
+  function draw({ fleets, view, frame, band = false, admiralJump = null, legs = {}, emptyFleet = null }) {
     const dpr = window.devicePixelRatio || 1
     const size = { w: scroller.clientWidth, h: scroller.clientHeight, band }
     const metrics = metricsFor(size)
     const { layout, animating } = layoutNow(view, fleets, size)
     world.style.height = metrics.compact ? `${Math.max(size.h, Math.ceil(layout.bottom))}px` : ''
     const viewKey = JSON.stringify(view)
-    if (metrics.compact && viewKey !== scrolledFor) scroller.scrollTop = layout.cursorBox ? Math.max(0, layout.cursorBox.top - TOP + 8) : 0
+    if (metrics.compact && viewKey !== scrolledFor) {
+      const focus = focusFleet(view, fleets)
+      // The lane head and the route row stay in the clear below the crumbs: the cursor scroll never passes them.
+      const keep = rowShown(view, focus, focus) && tween.to.lanes[focus.id] ? Math.max(0, tween.to.lanes[focus.id].y - TOP + 8) : Infinity
+      scroller.scrollTop = layout.cursorBox ? Math.max(0, Math.min(layout.cursorBox.top - TOP + 8, keep)) : 0
+    }
     scrolledFor = viewKey
     const canvasSize = { w: canvas.clientWidth, h: canvas.clientHeight }
     const buffer = { w: Math.round(canvasSize.w * dpr), h: Math.round(canvasSize.h * dpr) }
@@ -101,6 +118,7 @@ export function createSea(canvas, ui, scroller, world) {
     const labelSet = laneLabels(left, right, band, metrics.compact)
     const opacity = a => `opacity:${a.toFixed(2)};`
     let html = ''
+    const focus = focusFleet(view, fleets)
 
     fleets.forEach((fleet, li) => {
       const lane = layout.lanes[fleet.id]
@@ -132,6 +150,8 @@ export function createSea(canvas, ui, scroller, world) {
 
       const waiting = fleet.ships.filter(s => s.needsCaptain).length
       html += laneHeadHtml({ fleet, metrics, size, lane, left, right, band, alphaStyle: opacity(laneAlpha), waiting })
+
+      if (rowShown(view, fleet, focus)) html += routeRowBox(fleet, lane.y + headFor(metrics, fleet), size, opacity(laneAlpha), legs)
 
       fleet.ships.forEach(ship => {
         const place = layout.ships[ship.ship]
@@ -203,6 +223,7 @@ export function createSea(canvas, ui, scroller, world) {
       }
     })
     ctx.globalAlpha = 1
+    if (emptyFleet) html += emptyLegHtml(emptyFleet, legs, size)
 
     const box = view.level === 'ship' ? null : layout.cursorBox
     if (box) {

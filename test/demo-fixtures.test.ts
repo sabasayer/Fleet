@@ -37,3 +37,29 @@ test('demo gallery fleet has a draft brief', () => {
 test('demo has a fleet without a brief', () => {
   assert.ok(state.fleets.some(f => f.id !== 'shop' && f.id !== 'gallery' && f.brief.status === 'none'))
 })
+
+test('demo has what the leg filter needs: a done leg with ships, an open leg with ships, a leg with no ships, an unrouted ship', () => {
+  const { brief, ships } = fleet('shop')
+  const count = (id: string) => ships.filter(s => s.routed && s.leg === id).length
+  assert.ok(brief.legs.some(l => l.state === 'done' && count(l.id) > 0))
+  assert.ok(brief.legs.some(l => l.state === 'open' && count(l.id) > 0))
+  assert.ok(brief.legs.some(l => count(l.id) === 0))
+  assert.ok(ships.some(s => !s.routed))
+})
+
+test('demo has an arrived fleet: a route whose legs are all done, with ships on it', () => {
+  const arrived = state.fleets.filter(f => f.brief.status === 'ok' && f.brief.legs.length > 0 && f.brief.legs.every(l => l.state === 'done'))
+  assert.ok(arrived.length >= 1)
+  assert.ok(arrived.every(f => f.ships.length > 0))
+})
+
+test('every leg of every demo brief has a question and an exit', () => {
+  for (const id of ['shop', 'gallery', 'kiosk']) {
+    const { brief } = fleet(id)
+    assert.ok(brief.legs.length > 0, id)
+    for (const leg of brief.legs) {
+      assert.ok(leg.question.trim(), `${id}/${leg.id} question`)
+      assert.ok(leg.exit.trim(), `${id}/${leg.id} exit`)
+    }
+  }
+})

@@ -12,5 +12,10 @@
   "docs": {
     "name": "Docs site",
     "color": "#d9a441"
+  },
+  "kiosk": {
+    "name": "Help kiosk",
+    "color": "#7a8fd9",
+    "brief": "fixtures/demo-briefs/kiosk/FLEET.md"
   }
 }

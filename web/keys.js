@@ -14,13 +14,15 @@ export const KEY_LIST = [
   ['/', 'Search ships (Esc clears)'],
   ['o', 'Show or hide the scouting band'],
   ['?', 'Show or hide this list'],
+  ['[ ]', 'Move the leg filter along the route'],
   ['↑ ↓ ← → Enter Esc', 'Move and zoom'],
 ]
 
 export const isTyping = target => ['INPUT', 'TEXTAREA', 'SELECT'].includes(target?.tagName) || Boolean(target?.isContentEditable)
 
-export function keyAction({ key, ship, typing }) {
+export function keyAction({ key, ship, typing, level, route }) {
   if (typing) return null
+  if (route && level !== 'armada' && (key === ']' || key === '[')) return key === ']' ? 'leg-next' : 'leg-prev'
   if (key === 'n') return 'new'
   if (key === '?') return 'help'
   if (key === '/') return 'search'

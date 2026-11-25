@@ -6,6 +6,8 @@ export const LABEL_COLUMN = 170
 export const RIGHT_MARGIN = 70
 export const FLEET_HEAD = 28
 export const ROUTE_LINE = 20
+export const ROUTE_ROW = 30
+export const ROUTE_BEACON = 26
 export const TOP = 64
 export const EDGE = 16
 export const COMPACT_PX = 640
@@ -155,7 +157,9 @@ export function laneLabels(left, right, band, compact) {
   return { items: placed, rows: Math.max(...placed.map(item => item.row)) + 1 }
 }
 
-export const headFor = (metrics, fleet) => metrics.head + (!metrics.compact && routeStrip(fleet.brief) ? ROUTE_LINE : 0)
+export const rowShown = (view, fleet, focus) => view.level === 'fleet' && fleet === focus && Boolean(routeStrip(fleet.brief))
+
+export const headFor = (metrics, fleet, row = false) => metrics.head + (!metrics.compact && routeStrip(fleet.brief) ? ROUTE_LINE : 0) + (row ? ROUTE_ROW + ROUTE_BEACON : 0)
 
 const WIDE = { compact: false, labelColumn: LABEL_COLUMN, rightMargin: RIGHT_MARGIN, head: FLEET_HEAD, tintTop: 24, labelTop: 6, bottomPad: 0 }
 
@@ -245,7 +249,7 @@ export function layoutFor(view, fleets, size) {
   let y = TOP
 
   fleets.forEach((fleet, index) => {
-    const head = headFor(metrics, fleet)
+    const head = headFor(metrics, fleet, rowShown(view, fleet, focus))
     if (view.level !== 'armada' && fleet !== focus) {
       const hiddenY = index < focusIndex ? -260 : (metrics.compact ? Math.max(size.h, y) : size.h) + 60
       out.lanes[fleet.id] = { y: hiddenY, h: head + fleet.ships.length * rowHeight, a: 0 }
