@@ -4,7 +4,7 @@ const escapeHtml = text => String(text).replace(/[&<>"']/g, ch => `&#${ch.charCo
 
 export const hasRoute = fleet => fleet?.brief?.status === 'ok' && fleet.brief.legs.length > 0
 
-const currentIndex = fleet => fleet.brief.legs.findIndex(leg => leg.state === 'open')
+export const currentIndex = fleet => fleet.brief.legs.findIndex(leg => leg.state === 'open')
 
 const chosen = (fleet, state) => {
   const pick = state[fleet.id]?.pick
@@ -64,7 +64,7 @@ export function shownSea({ fleets, view, search, state }) {
 
 export const unfilteredSearch = { text: '', chip: 'all', pick: null }
 
-const mark = (leg, index, current) => (leg.state === 'done' ? '●' : index === current ? '◉' : '○')
+export const mark = (leg, index, current) => (leg.state === 'done' ? '●' : index === current ? '◉' : '○')
 
 export function routeRowHtml(fleet, state) {
   if (!hasRoute(fleet)) return ''

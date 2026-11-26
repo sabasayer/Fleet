@@ -8,6 +8,7 @@ import { chipsHtml, filterCount, filterLabel, isActive, movePick, pickedName, se
 import { newShipFormHtml, requestNewShip, repoChoices, preselectedRepo, optionsHtml, startHint, imagesHtml, pastedImageFiles, readAsDataUrl } from './newship.js'
 import { allShips, openShipName, panelHtml, resultShips } from './panel.js'
 import { closeLegPanel, hasRoute, pickLeg, shownSea, stepLeg, unfilteredSearch } from './legfilter.js'
+import { crumbHint, enterRoutes, legPanelFor, nextView, readView, routeFleets, routesHtml, routesKey, routesModel, writeView } from './routes.js'
 import { createSea } from './sea.js'
 import { applyTheme, cssVars, DARK, LIGHT } from './theme.js'
 
@@ -30,7 +31,16 @@ const filterButton = document.getElementById('filter-toggle')
 const searchBox = document.getElementById('search-box')
 const shortQuery = matchMedia('(max-width: 759px) and (max-height: 639px)')
 const modal = document.getElementById('modal')
-const sea = createSea(canvas, ui, document.getElementById('scroll'), document.getElementById('world'))
+const routesBox = document.getElementById('routes')
+const scrollBox = document.getElementById('scroll')
+const store = (() => {
+  try {
+    return localStorage
+  } catch {
+    return undefined
+  }
+})()
+const sea = createSea(canvas, ui, scrollBox, document.getElementById('world'))
 const token = document.querySelector('meta[name="fleet-token"]')?.content ?? ''
 const escapeHtml = text => String(text).replace(/[&<>"']/g, ch => `&#${ch.charCodeAt(0)};`)
 
@@ -58,6 +68,11 @@ let legs = {}
 let emptyFleet = null
 let confirmTimer = 0
 let manual
+let viewMode = readView(store)
+let routesSel = null
+let lastRoutes = ''
+
+const routesOn = () => viewMode === 'routes' && view.level === 'armada'
 
 const anyScout = () => fleets.some(fleet => fleet.ships.some(ship => shipPhase(ship) === 'scouting'))
 
@@ -68,18 +83,35 @@ function crumbHtml() {
   if (view.level !== 'armada' && fleet) parts.push(`<a data-fleet="${escapeHtml(fleet.id)}">${escapeHtml(fleet.name)}</a>`)
   if (view.level === 'ship') parts.push(`<span class="crumb-title">${escapeHtml(fleet.ships.find(s => s.ship === view.cursor)?.title ?? view.cursor)}</span>`)
 
-  return `${parts.join(' › ')} <span class="dim keys">(↑↓ move · → in · ← out · o scouting · / search · ? keys)</span>`
+  return `${parts.join(' › ')} <span class="dim keys">${crumbHint(view.level)}</span>`
 }
 
 function render() {
   pending = 0
   const band = showScoutBand(manual, anyScout())
-  const { html, animating } = sea.draw({ fleets, view, frame, band, admiralJump, legs, emptyFleet })
-  if (html !== lastUi) ui.innerHTML = lastUi = html
+  const on = routesOn()
+  scrollBox.hidden = on
+  routesBox.hidden = !on
+  let animating = false
+  if (on) renderRoutes()
+  else {
+    const drawn = sea.draw({ fleets, view, frame, band, admiralJump, legs, emptyFleet })
+    animating = drawn.animating
+    if (drawn.html !== lastUi) ui.innerHTML = lastUi = drawn.html
+  }
   const crumb = crumbHtml()
   if (crumb !== lastCrumbs) crumbs.innerHTML = lastCrumbs = crumb
   renderSide()
   if (animating) schedule()
+}
+
+const routeList = () => routeFleets({ fleets: allFleets, search, now })
+
+function renderRoutes() {
+  const listed = routeList()
+  if (routesSel && !listed.some(fleet => fleet.id === routesSel.fleet)) routesSel = null
+  const html = routesHtml({ fleets: listed, state: legs, now, sel: routesSel })
+  if (html !== lastRoutes) routesBox.innerHTML = lastRoutes = html
 }
 
 // Fleets as the sea shows them (search and leg filter), and the view kept on a ship that is still shown.
@@ -87,7 +119,14 @@ function showFleets() {
   const base = { fleets: seaBase, view, search, state: legs }
   fleets = shownSea(base)
   emptyFleet = null
-  const home = view.level === 'armada' ? null : fleetOfShip(seaBase, view.cursor)
+  // A routed fleet with no ship on the sea has no ship to point at: the view names the fleet itself (view.empty).
+  if (view.empty) {
+    const sailing = seaBase.find(fleet => fleet.id === view.empty)
+    const bare = allFleets.find(fleet => fleet.id === view.empty && hasRoute(fleet))
+    if (sailing) view = { level: 'fleet', cursor: sailing.ships[0].ship }
+    else if (bare) emptyFleet = bare
+  }
+  const home = view.level === 'armada' || emptyFleet ? null : fleetOfShip(seaBase, view.cursor)
   const byLeg = home ? shownSea({ ...base, search: unfilteredSearch }).find(fleet => fleet.id === home.id) : null
   if (home && !byLeg) {
     if (hasRoute(home)) emptyFleet = home
@@ -115,7 +154,8 @@ function renderChips() {
 let briefMessage = null
 
 function renderSide() {
-  const html = panelHtml({ fleets: allFleets, view, now, opened: harbourOpen, jump, starting, confirm, search, split: shortQuery.matches, briefMessage, legs })
+  const legPanel = routesOn() ? legPanelFor({ fleets: allFleets, sel: routesSel }) : ''
+  const html = legPanel + panelHtml({ fleets: allFleets, view, now, opened: harbourOpen, jump, starting, confirm, search, split: shortQuery.matches, briefMessage, legs })
   right.classList.toggle('empty', allFleets.length === 0 && html === '')
   renderChips()
   if (html === lastSide) return
@@ -162,6 +202,31 @@ canvas.addEventListener('click', event => {
   const box = canvas.getBoundingClientRect()
   const ship = sea.hitAt(event.clientX - box.left, event.clientY - box.top)
   if (ship) setView(toShip(ship))
+})
+
+// A fleet with ships on the sea opens as usual; a routed fleet with none opens as the empty fleet level.
+const openFleet = id => setView(fleets.some(fleet => fleet.id === id) ? toFleet(view, fleets, id) : { level: 'fleet', cursor: null, empty: id })
+
+function zoomRoutes(id) {
+  const out = enterRoutes({ fleets: routeList(), sel: { fleet: id, leg: routesSel?.fleet === id ? routesSel.leg : null }, state: legs })
+  if (!out) return
+  legs = out.state
+  openFleet(out.fleet)
+}
+
+// The overlay handles its own clicks: a leg cell here selects, it must not reach the fleet-level leg chip handler.
+routesBox.addEventListener('click', event => {
+  event.stopPropagation()
+  if (event.target.closest('[data-testid="draft-brief"]')) return
+  const name = event.target.closest('[data-open-fleet]')
+  if (name) {
+    return void openFleet(name.dataset.openFleet)
+  }
+  const row = event.target.closest('[data-fleet]')
+  if (!row) return
+  const cell = event.target.closest('[data-leg]')
+  routesSel = { fleet: row.dataset.fleet, leg: cell?.dataset.leg ?? null }
+  schedule()
 })
 
 function activate(name) {
@@ -404,7 +469,12 @@ function pressKey(event) {
   if (!action) return false
   event.preventDefault()
   if (action === 'leg-next' || action === 'leg-prev') setLegs(stepLeg(legs, routed, action === 'leg-next' ? 1 : -1))
-  else if (action === 'help') toggleHelp()
+  else if (action === 'routes') {
+    viewMode = nextView(viewMode)
+    writeView(store, viewMode)
+    lastUi = ''
+    schedule()
+  } else if (action === 'help') toggleHelp()
   else if (action === 'new') openNewShip()
   else if (action === 'search') searchInput.focus()
   else if (action === 'jump') void startJump(ship.ship)
@@ -445,6 +515,15 @@ document.addEventListener('keydown', event => {
   }
   if (event.key === 'Escape' && view.level === 'armada' && window.parent !== window) {
     window.parent.postMessage({ type: 'console-key', key: 'Escape', code: event.code, altKey: false }, '*')
+
+    return
+  }
+  if (routesOn() && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter'].includes(event.key) && plain) {
+    event.preventDefault()
+    if (event.key === 'Enter') {
+      if (routesSel) zoomRoutes(routesSel.fleet)
+    } else routesSel = routesKey({ rows: routesModel({ fleets: routeList(), state: legs, now }), sel: routesSel, key: event.key })
+    schedule()
 
     return
   }

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { isTyping, keyAction, keysHtml, pressAction } from '../web/keys.js'
+import { isTyping, keyAction, KEY_LIST, keysHtml, pressAction } from '../web/keys.js'
 import { buttonsHtml } from '../web/life.js'
 import { jumpHtml } from '../web/jump.js'
 
@@ -80,4 +80,19 @@ test('the key list names every key', () => {
 
 test('the key list explains [ ] as moving the leg filter along the route', () => {
   assert.match(keysHtml(), /<b>\[ \]<\/b> Move the leg filter along the route/)
+})
+
+test('r switches the routes view at armada level only, never while typing', () => {
+  const at = (level: string, s: object | null, typing = false) => keyAction({ key: 'r', ship: s, typing, level })
+  assert.equal(at('armada', null), 'routes')
+  assert.equal(at('armada', ship(['pause'])), 'routes')
+  assert.equal(at('fleet', ship(['pause'])), null)
+  assert.equal(at('ship', ship(['pause'])), null)
+  assert.equal(at('fleet', null), null)
+  assert.equal(at('armada', null, true), null)
+})
+
+test('the key list explains r', () => {
+  assert.ok(KEY_LIST.some(([key, text]) => key === 'r' && text === 'Switch between the ships view and the routes view'))
+  assert.match(keysHtml(), /<b>r<\/b> Switch between the ships view and the routes view/)
 })

@@ -58,9 +58,10 @@ const routeRowBox = (fleet, top, size, alphaStyle, legs) =>
 // The leg filter hides every ship of the fleet: keep the route row to change the leg, and say why the sea is empty.
 function emptyLegHtml(fleet, legs, size) {
   const top = TOP
-  const name = fleet.brief.legs.find(leg => leg.id === activeLeg(fleet, legs))?.name ?? 'all'
+  const name = fleet.brief.legs.find(leg => leg.id === activeLeg(fleet, legs))?.name
+  const note = name ? `No ships match the leg filter: ${escapeHtml(name)}.` : 'No ships yet.'
 
-  return `${routeRowBox(fleet, top, size, '', legs)}<div class="empty-note dim" data-testid="leg-empty" style="top:${top + ROUTE_ROW + 4}px">No ships match the leg filter: ${escapeHtml(name)}.</div>`
+  return `${routeRowBox(fleet, top, size, '', legs)}<div class="empty-note dim" data-testid="leg-empty" style="top:${top + ROUTE_ROW + 4}px">${note}</div>`
 }
 
 export function createSea(canvas, ui, scroller, world) {
