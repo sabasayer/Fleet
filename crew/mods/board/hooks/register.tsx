@@ -41,7 +41,7 @@ async function scanRoot($: EngineInterface, root: string): Promise<Ticket[]> {
       )
 
       const convoy = convoyOf(await $.fs.read(`${root}/${shipFolderOf(folder.name)}/ship.json`).catch(() => ''))
-      const decisions = parseDecisions(await $.fs.read(`${dir}/decisions.jsonl`).catch(() => ''))
+      const decisions = parseDecisions(await $.fs.read(`${root}/${shipFolderOf(folder.name)}/decisions.jsonl`).catch(() => ''))
 
       return { name: folder.name, agents: sortChain(agents), newestMs: Math.max(folder.mtimeMs, ...agents.map(a => a.updatedMs)), convoy, decisions }
     }),
@@ -229,6 +229,7 @@ export const register: Register = (on, options) => {
     const tick = Math.floor(now / POLL_MS)
     const room = Math.max(1, (e.viewport?.rows ?? 30) - 4)
     let used = 0
+    const noted = new Set<string>()
 
     if (tickets.length === 0) {
       return <Text dimColor>{only ? `Waiting for ${root}/${only} ... (/crew-board shows all tickets)` : `No crew run found in ${root}.`}</Text>
@@ -315,7 +316,9 @@ export const register: Register = (on, options) => {
           {root === LEGACY_ROOT ? '' : ` (old runs in ${LEGACY_ROOT} also show)`}
         </Text>
         {tickets.map((t, i) => {
-          const notes = t.decisions ?? []
+          const ship = shipFolderOf(t.name)
+          const notes = noted.has(ship) ? [] : (t.decisions ?? [])
+          noted.add(ship)
           const lines = (isFull ? 11 : 9) + t.agents.length * (useSvg || !isFull ? 1 : 2) + (notes.length ? Math.min(notes.length, DECISIONS_SHOWN) + 1 : 0)
           const sea = water(step, isSailing(t, now), shipWidth(t.agents.length, isFull))
           const shown = used + lines <= room || i === 0
