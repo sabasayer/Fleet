@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { age, alerts, bar, convoyOf, inFocus, matchesFocus, shipFolderOf, isStale, isStatusFile, oldRuns, parseAgent, resolveRoot, sortChain } from './board.ts'
+import { age, alerts, bar, convoyOf, inFocus, matchesFocus, parseDecisions, shipFolderOf, isStale, isStatusFile, oldRuns, parseAgent, resolveRoot, sortChain } from './board.ts'
 
 const at = (role: string, extra = {}) =>
   parseAgent(`${role}.json`, JSON.stringify({ role, state: 'running', updated: '2026-10-16T14:00:00Z', ...extra }), 0)
@@ -93,4 +93,19 @@ test('convoyOf reads the convoy from ship.json text and ignores bad input', () =
   expect(convoyOf('{"ship":"x"}')).toBeUndefined()
   expect(convoyOf('')).toBeUndefined()
   expect(convoyOf('{"convoy":5}')).toBeUndefined()
+})
+
+test('decisions: notes and gate answers become short lines, oldest first, bad lines skipped', () => {
+  const text = [
+    JSON.stringify({ who: 'captain', note: 'Created ENG-4001 for the logout bug', links: ['https://linear.app/x/ENG-4001'], at: '2026-11-27T10:05:00Z' }),
+    '{bad',
+    JSON.stringify({ who: 'first-mate', gate: 'gate-spec', verdict: 'yes', reason: 'auto: plan; spec covers the ticket', at: '2026-11-27T09:00:00Z' }),
+    '',
+    JSON.stringify({ who: 'captain', at: '2026-11-27T11:00:00Z' }),
+  ].join('\n')
+  expect(parseDecisions(text)).toEqual([
+    { who: 'first-mate', text: 'gate-spec yes: auto: plan; spec covers the ticket', atMs: Date.parse('2026-11-27T09:00:00Z'), link: undefined },
+    { who: 'captain', text: 'Created ENG-4001 for the logout bug', atMs: Date.parse('2026-11-27T10:05:00Z'), link: 'https://linear.app/x/ENG-4001' },
+  ])
+  expect(parseDecisions('')).toEqual([])
 })

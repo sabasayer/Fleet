@@ -1,4 +1,4 @@
-import type { Agent, Board, Ticket } from '../types'
+import type { Agent, Board, Decision, Ticket } from '../types'
 
 export const STALE_MS = 15 * 60_000
 export const OLD_MS = 30 * 24 * 3600_000
@@ -120,4 +120,23 @@ export function alerts(before: Board | null, after: Board): Alert[] {
       return [{ ticket: t.name, role: a.role, kind, text: `${t.name}: ${a.role} ${what}${detail ? ` - ${detail}` : ''}` } satisfies Alert]
     }),
   )
+}
+
+export function parseDecisions(text: string): Decision[] {
+  return text
+    .split('\n')
+    .flatMap(line => {
+      try {
+        const j = JSON.parse(line)
+        const said = j.note ? String(j.note) : j.gate ? `${j.gate} ${j.verdict ?? ''}: ${j.reason ?? ''}`.replace(/ :/, ':') : ''
+        const atMs = Date.parse(j.at)
+        if (!said || Number.isNaN(atMs)) return []
+        const link = [...(j.links ?? []), ...(j.evidence ?? [])].find((l: unknown) => typeof l === 'string' && /^https?:/.test(l))
+
+        return [{ who: String(j.who ?? ''), text: said, atMs, link } satisfies Decision]
+      } catch {
+        return []
+      }
+    })
+    .sort((a, b) => a.atMs - b.atMs)
 }

@@ -126,6 +126,7 @@ Estimates for lean builds come from this ticket's size, as for any run.
 
 ## Files for agents
 
+- **Bookmarks:** when the captain decides something in chat, or you make or link something that matters later (a Linear issue, an MR or PR, a branch, a Notion page), run `crew-note "<one line>" --link <url>` with `--run` set to the run folder. Add `--who captain` when the captain decided. One past-tense line that starts with what changed: "Created ENG-4001 for the logout bug", "Captain: keep the drawer, drop the modal". The board shows the last five under the ship, so the captain does not have to search the chat. Not for progress: that is `crew-status`. Ride it on a real command, like status calls.
 - **Status files:** [status.md](status.md). The crew board shows them. Every agent writes them with `crew-status`. Put the run folder, the role name and the order in each spawn text. Tell each agent to add `crew-status` to the end of its next real command and never make a call only for status. You do the same: your own status calls ride on real commands.
 - **E2E runs:** [e2e.md](e2e.md). Red, Pin, Green and Move follow it.
 - **Every agent:** [briefs/common.md](briefs/common.md).
