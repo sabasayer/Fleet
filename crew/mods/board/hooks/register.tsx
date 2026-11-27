@@ -2,7 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
 import type { Agent, Board, Ticket } from '../types'
-import { LEGACY_ROOT, age, alerts, bar, convoyOf, isStale, isStatusFile, matchesFocus, oldRuns, parseAgent, resolveRoot, shipFolderOf, sortChain } from './board.ts'
+import { LEGACY_ROOT, age, alerts, bar, convoyOf, isStale, isStatusFile, matchesFocus, oldRuns, parseAgent, parseDecisions, resolveRoot, shipFolderOf, sortChain } from './board.ts'
 import { drawShip, halfBlocks, hatSvg, miniHatGrid, shipSvg, shipWidth, water } from './ship.ts'
 
 const PANE = 'crew-board'
@@ -24,6 +24,11 @@ const LOOK: Record<string, { icon: string; color: string }> = {
   failed: { icon: '✖', color: 'red' },
 }
 const UNKNOWN = { icon: '?', color: 'red' }
+const DECISIONS_SHOWN = 5
+const when = (ms: number, now: number) =>
+  new Date(ms).toDateString() === new Date(now).toDateString()
+    ? new Date(ms).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+    : new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
 
 async function scanRoot($: EngineInterface, root: string): Promise<Ticket[]> {
   const folders = (await $.fs.list(root).catch(() => [])).filter(f => f.kind === 'dir')
@@ -36,8 +41,9 @@ async function scanRoot($: EngineInterface, root: string): Promise<Ticket[]> {
       )
 
       const convoy = convoyOf(await $.fs.read(`${root}/${shipFolderOf(folder.name)}/ship.json`).catch(() => ''))
+      const decisions = parseDecisions(await $.fs.read(`${dir}/decisions.jsonl`).catch(() => ''))
 
-      return { name: folder.name, agents: sortChain(agents), newestMs: Math.max(folder.mtimeMs, ...agents.map(a => a.updatedMs)), convoy }
+      return { name: folder.name, agents: sortChain(agents), newestMs: Math.max(folder.mtimeMs, ...agents.map(a => a.updatedMs)), convoy, decisions }
     }),
   )
 
@@ -309,7 +315,8 @@ export const register: Register = (on, options) => {
           {root === LEGACY_ROOT ? '' : ` (old runs in ${LEGACY_ROOT} also show)`}
         </Text>
         {tickets.map((t, i) => {
-          const lines = (isFull ? 11 : 9) + t.agents.length * (useSvg || !isFull ? 1 : 2)
+          const notes = t.decisions ?? []
+          const lines = (isFull ? 11 : 9) + t.agents.length * (useSvg || !isFull ? 1 : 2) + (notes.length ? Math.min(notes.length, DECISIONS_SHOWN) + 1 : 0)
           const sea = water(step, isSailing(t, now), shipWidth(t.agents.length, isFull))
           const shown = used + lines <= room || i === 0
           used += lines
@@ -340,6 +347,18 @@ export const register: Register = (on, options) => {
               </Box>
               {t.agents.map(a => (
                 <Box marginBottom={useSvg || !isFull ? 0 : 1}>{row(a)}</Box>
+              ))}
+              {notes.length ? (
+                <Text dimColor>
+                  Decisions{notes.length > DECISIONS_SHOWN ? ` (${notes.length - DECISIONS_SHOWN} earlier)` : ''}
+                </Text>
+              ) : null}
+              {notes.slice(-DECISIONS_SHOWN).map(d => (
+                <Text wrap="truncate-end">
+                  <Text color={d.who === 'captain' ? 'yellow' : 'magenta'}>◆ </Text>
+                  <Text dimColor>{when(d.atMs, now).padEnd(7)}</Text>
+                  <Text>{d.text}</Text>
+                </Text>
               ))}
             </Box>
           ) : null

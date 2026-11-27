@@ -9,7 +9,8 @@ export type Agent = {
   updatedMs: number
   broken?: boolean
 }
-export type Ticket = { name: string; agents: Agent[]; newestMs: number; convoy?: string }
+export type Decision = { who: string; text: string; atMs: number; link?: string }
+export type Ticket = { name: string; agents: Agent[]; newestMs: number; convoy?: string; decisions?: Decision[] }
 export type Board = { tickets: Ticket[]; now: number }
 
 declare module 'claude-code' {
