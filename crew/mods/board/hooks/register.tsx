@@ -357,11 +357,13 @@ export const register: Register = (on, options) => {
                 </Text>
               ) : null}
               {notes.slice(-DECISIONS_SHOWN).map(d => (
-                <Text wrap="truncate-end">
+                <Box>
                   <Text color={d.who === 'captain' ? 'yellow' : 'magenta'}>◆ </Text>
                   <Text dimColor>{when(d.atMs, now).padEnd(7)}</Text>
-                  <Text>{d.text}</Text>
-                </Text>
+                  <Box flexShrink={1}>
+                    <Text wrap="wrap">{d.text}</Text>
+                  </Box>
+                </Box>
               ))}
             </Box>
           ) : null
