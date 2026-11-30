@@ -4,12 +4,13 @@ import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { basename, dirname, isAbsolute, join } from 'node:path'
 import { promisify } from 'node:util'
 
-import { defaultClient, herdrVerdict, shellQuote, startInWorkspace, type JumpDeps } from './jump.ts'
+import { defaultClient, herdrVerdict, shellQuote, startInWorkspace, type Agent, type JumpDeps } from './jump.ts'
 import { isShipName } from './life.ts'
 import { fleetHome, type Fleet } from './state.ts'
 
 const run = promisify(execFile)
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const CONTROL = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/
 const CONTROL_BUT_NEWLINE = /[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u2028\u2029]/
 export const LIMITS = { fleet: 60, task: 4000, folder: 1000 }
@@ -19,6 +20,7 @@ export type NewShipDeps = {
   holdsRepos: (path: string) => boolean
   uuid: () => string
   saveImage: (sessionId: string, name: string, data: Buffer) => string
+  createCursorChat: (folder: string) => Promise<string | null>
 }
 export type NewShipResult =
   | { status: 'started'; message: string; ship: string; sessionId: string; fleet: string; folder: string; start: StartAs }
@@ -28,6 +30,15 @@ export type NewShipResult =
 
 export const realNewShipDeps: NewShipDeps = {
   uuid: () => randomUUID(),
+  createCursorChat: async folder => {
+    try {
+      const id = (await run('cursor-agent', ['create-chat'], { cwd: folder, timeout: 30000 })).stdout.trim().split('\n').pop() ?? ''
+
+      return UUID.test(id) ? id : null
+    } catch {
+      return null
+    }
+  },
   saveImage: (sessionId, name, data) => {
     const folder = join(fleetHome(process.env), 'images', sessionId)
     mkdirSync(folder, { recursive: true, mode: 0o700 })
@@ -147,6 +158,15 @@ export const startArgv = (uuid: string, ship: string, prompt: string, skipPermis
   prompt,
 ]
 
+export const cursorArgv = (chatId: string, prompt: string, skipPermissions = false) => [
+  'cursor-agent',
+  ...(skipPermissions ? ['--force'] : []),
+  '--trust',
+  '--resume',
+  chatId,
+  prompt,
+]
+
 export const startCommand = (folder: string, argv: string[]) => `cd ${shellQuote(folder)} && ${argv.map((arg, i) => (i === 0 ? arg : shellQuote(arg))).join(' ')}`
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error))
@@ -168,15 +188,19 @@ export async function startNewShip(input: any, fleets: Pick<Fleet, 'id' | 'name'
   const known = fleets.find(f => f.id === fleetText.value) ?? fleets.find(f => f.name === fleetText.value)
   const fleet = known?.id ?? fleetText.value
   const fleetName = known?.name ?? fleetText.value
-  const sessionId = deps.uuid()
+  const agent: Agent | null = input?.agent === undefined || input.agent === 'claude' ? 'claude' : input.agent === 'cursor' ? 'cursor' : null
+  if (!agent) return { status: 'error', message: 'Run in must be Claude or Cursor.' }
   const start = startAsOf(input)
+  if (agent === 'cursor' && start === 'admiral') return { status: 'error', message: 'The admiral runs only in Claude.' }
+  const sessionId = agent === 'cursor' ? await deps.createCursorChat(folder) : deps.uuid()
+  if (!sessionId) return { status: 'error', message: 'cursor-agent could not make a chat. Check that it is installed and logged in.' }
   const quiet = input?.quiet === true
   const skipPermissions = input?.skipPermissions === true
   const ship = shipName(taskText.value, sessionId, PREFIX[start])
   const paths = pasted.value.map(({ ext, data }, i) => deps.saveImage(sessionId, `${i + 1}.${ext}`, data))
   const task = paths.length ? `${taskText.value}\nImages:\n${paths.map(path => `- ${path}`).join('\n')}` : taskText.value
   const prompt = promptFor(start, task, fleet, skipPermissions)
-  const argv = startArgv(sessionId, ship, prompt, skipPermissions)
+  const argv = agent === 'cursor' ? cursorArgv(sessionId, prompt, skipPermissions) : startArgv(sessionId, ship, prompt, skipPermissions)
   const command = startCommand(folder, argv)
   const moved = folder === folderText.value ? '' : ` Used the main checkout ${folder}.`
   const common = { ship, sessionId, fleet, folder, start }
